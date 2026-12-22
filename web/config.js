@@ -97,7 +97,10 @@ function toolbar() {
   const switcher = isList() ? coreTabs() : ''
   return head(
     pages[page] + (isList() ? '' : ' · ' + (core === 'xray' ? 'JSON' : 'YAML')),
-    (page === 'subscriptions'
+    (page === 'mihomo' ? btn('mihomoLive', 'activity', 'Живые подключения', 'small') : '') +
+      (page === 'rules' ? btn('routeGraph', 'git-branch', 'Схема', 'small') : '') +
+      (!isList() ? btn('showDiff', 'git-compare', 'Сравнить', 'small') : '') +
+      (page === 'subscriptions'
       ? btn('go:nodes', 'file-code-2', 'Обычные конфиги', '', 'id="directConfigs"') +
         btn('feedNew', 'plus', 'Добавить подписку', 'primary')
       : '') +

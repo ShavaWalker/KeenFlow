@@ -349,6 +349,10 @@ func (p *panel) api(op string, q request) (any, error) {
 		return p.geoInfo(), nil
 	case "updateCheck":
 		return p.updateCheck()
+	case "dnsDiagnostics":
+		return p.dnsDiagnostics()
+	case "mihomoLive":
+		return p.mihomoLive()
 	}
 	if !p.ops.TryLock() {
 		if p.switchStatus().Busy {

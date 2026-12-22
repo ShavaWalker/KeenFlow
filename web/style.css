@@ -166,6 +166,30 @@ button:disabled {
   opacity: 0.42;
   cursor: default;
 }
+.dnsDiag h3 { margin: 18px 0 6px; font-size: 13px; }
+.dnsDiag ul { margin: 6px 0; padding-left: 20px; color: var(--fg); }
+.dnsDiag.ok > p:first-child { color: var(--green); }
+.dnsDiag.warn > p:first-child { color: var(--orange); }
+.dnsTable { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.dnsTable th, .dnsTable td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.dnsTable th { color: var(--muted); font-size: 12px; font-weight: 600; }
+.dnsTable .good { color: var(--green); }
+.dnsTable .bad { color: var(--red); }
+.mihomoLive.empty { min-height: 180px; }
+.mihomoTable { font-size: 12px; }
+.mihomoTable td small { display: block; color: var(--muted); }
+.diffView { max-height: 65vh; overflow: auto; margin: 0; padding: 14px; white-space: pre; font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.diffView span { display: block; padding: 0 8px; }
+.diffSame { color: var(--muted); }
+.diffDel { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
+.diffAdd { color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); }
+.routeGraph { display: grid; gap: 7px; max-height: 65vh; overflow: auto; }
+.routeGraphRow { display: grid; grid-template-columns: 32px minmax(170px, 1fr) 22px minmax(120px, .7fr) 90px; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.routeGraphRow small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.routeGraphRow b { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.routeNo { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.routeArrow { color: var(--blue); font-size: 18px; }
+@media (max-width: 720px) { .routeGraphRow { grid-template-columns: 24px minmax(0, 1fr) 18px minmax(90px, .6fr); } .routeGraphRow > small { display: none; } }
 .primary,
 .red {
   background: var(--accent);
