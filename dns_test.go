@@ -26,3 +26,10 @@ func TestDemoDNSDiagnostics(t *testing.T) {
 		t.Fatalf("diagnostics failed: %v, %v", r, err)
 	}
 }
+func TestDemoMihomoLive(t *testing.T) {
+	p := demoPanel(t)
+	r, err := p.mihomoLive()
+	if err != nil || r["available"] != true || r["connectionCount"] != 1 {
+		t.Fatalf("live API failed: %v, %v", r, err)
+	}
+}
