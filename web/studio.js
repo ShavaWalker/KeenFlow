@@ -291,26 +291,28 @@ function generator(idx = -1, existing = null) {
             params: { type: 'xhttp', security: 'reality', fp: 'chrome', path: '/' },
           })
   if (row && !existing) n.tag = document.querySelectorAll('.parsedTag')[idx]?.value || n.tag
-  const p = n.params
+  let protocol = existing?.kind || 'vless'
+  const p = n.params || {}
   const field = (k, l, attrs = '') => vField(k, l, p[k], attrs)
-  const select = (k, l, choices) =>
-    `<label>${l}<select id="v_${k}">${optionsHTML(choices, p[k])}</select></label>`
+  const select = (k, l, choices, value = p[k]) =>
+    `<label>${l}<select id="v_${k}">${optionsHTML(choices, value)}</select></label>`
+  const genericField = (k, l, value = '', attrs = '') => vField(k, l, value, attrs)
   dialog(
-    'Генератор ссылки VLESS',
-    `<div class="wideForm">
- <div class="splitForm"><section><h3>Сервер</h3><div class="fields">${select('type', 'Транспорт', ['xhttp', 'tcp', 'ws', 'grpc', 'httpupgrade'])}${select('security', 'Защита', ['reality', 'tls', 'none'])}
- ${vField('address', 'Адрес', n.address, 'placeholder="server.example.org" required')}${vField('port', 'Порт', n.port, 'type="number" min="1" max="65535" required')}</div>
- ${vField('tag', 'Тег', n.tag, 'placeholder="По умолчанию адрес сервера"')}
- ${vField('uuid', 'UUID', n.uuid, 'type="password" required')}
- <div id="v_transport" class="fields">${field('path', 'Путь') + field('host', 'Host') + field('mode', 'Режим') + field('serviceName', 'Сервис gRPC') + field('authority', 'Authority')}</div></section>
- <section><h3>Параметры соединения</h3>
- <div class="fields">${field('sni', 'SNI') + field('fp', 'Fingerprint') + field('flow', 'Flow') + field('alpn', 'ALPN') + field('sid', 'Reality SID') + field('spx', 'Reality SPX')}</div>${field('pbk', 'Публичный ключ Reality')}
- <label>Готовая ссылка<textarea id="built" class="conceal" readonly rows="4" spellcheck="false"></textarea></label>
- <div class="between">${btn('revealBuilt', 'eye', 'Показать', 'small')}${btn('copyBuilt', 'copy', 'Скопировать', 'small')}</div>
- <div id="v_status" class="hint"></div></section></div></div>`,
+    'Генератор подключения',
+    `<div class="wideForm"><label>Протокол<select id="g_protocol">${optionsHTML([
+      ['vless', 'VLESS'],
+      ['vmess', 'VMess'],
+      ['trojan', 'Trojan'],
+      ['ss', 'Shadowsocks'],
+    ], protocol)}</select></label><div id="generatorFields"></div>
+ <section><h3>Результат для ${esc(names[core])}</h3>
+ <label>Готовая ссылка<textarea id="built" class="conceal" readonly rows="3" spellcheck="false"></textarea></label>
+ <div class="between">${btn('revealBuilt', 'eye', 'Показать ссылку', 'small')}${btn('copyBuilt', 'copy', 'Скопировать ссылку', 'small')}</div>
+ <label>Конфигурация<textarea id="configBuilt" readonly rows="7" spellcheck="false"></textarea></label>
+ <div id="v_status" class="hint"></div></section></div>`,
     'Вставить в поле',
     () => {
-      const text = build()
+      const text = build(true)
       if (!text) throw Error('Исправьте параметры подключения')
       const rows = normalizedLines()
       if (idx < 0) rows.push(text)
@@ -319,54 +321,59 @@ function generator(idx = -1, existing = null) {
       previewLinks()
     },
   )
+  const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== ''))
+  const b64 = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text)))
+  const read = (key) => $('v_' + key)?.value.trim() || ''
+  function renderFields() {
+    protocol = $('g_protocol').value
+    const common = `<section><h3>Сервер</h3><div class="fields">${genericField('address', 'Адрес', n.address, 'placeholder="server.example.org" required')}${genericField('port', 'Порт', n.port || 443, 'type="number" min="1" max="65535" required')}</div>${genericField('tag', 'Тег', n.tag, 'placeholder="По умолчанию адрес сервера"')}</section>`
+    if (protocol === 'vless') {
+      $('generatorFields').innerHTML = `<div class="splitForm">${common}<section><h3>Учётные данные</h3>${genericField('uuid', 'UUID', n.uuid, 'type="password" required')}</section></div><div class="splitForm"><section><h3>Транспорт</h3><div class="fields">${select('type', 'Транспорт', ['xhttp', 'tcp', 'ws', 'grpc', 'httpupgrade'])}${select('security', 'Защита', ['reality', 'tls', 'none'])}</div><div id="v_transport" class="fields">${field('path', 'Путь') + field('host', 'Host') + field('mode', 'Режим') + field('serviceName', 'Сервис gRPC') + field('authority', 'Authority')}</div></section><section><h3>Параметры соединения</h3><div class="fields">${field('sni', 'SNI') + field('fp', 'Fingerprint') + field('flow', 'Flow') + field('alpn', 'ALPN') + field('sid', 'Reality SID') + field('spx', 'Reality SPX')}</div>${field('pbk', 'Публичный ключ Reality')}</section></div>`
+    } else if (protocol === 'vmess') {
+      $('generatorFields').innerHTML = `<div class="splitForm">${common}<section><h3>Учётные данные</h3>${genericField('uuid', 'UUID', '', 'type="password" required')}</section></div><div class="splitForm"><section><h3>Транспорт</h3><div class="fields">${select('type', 'Транспорт', ['tcp', 'ws', 'grpc'])}${select('security', 'TLS', ['none', 'tls'])}</div>${genericField('path', 'Путь', '/')}${genericField('host', 'Host')}</section><section><h3>Параметры TLS</h3>${genericField('sni', 'SNI')}${genericField('fp', 'Fingerprint', 'chrome')}</section></div>`
+    } else if (protocol === 'trojan') {
+      $('generatorFields').innerHTML = `<div class="splitForm">${common}<section><h3>Учётные данные</h3>${genericField('password', 'Пароль', '', 'type="password" required')}</section></div><div class="splitForm"><section><h3>Транспорт</h3><div class="fields">${select('type', 'Транспорт', ['tcp', 'ws', 'grpc'])}${select('security', 'Защита', ['tls', 'none'])}</div>${genericField('path', 'Путь', '/')}${genericField('host', 'Host')}</section><section><h3>Параметры TLS</h3>${genericField('sni', 'SNI')}${genericField('fp', 'Fingerprint', 'chrome')}</section></div>`
+    } else {
+      $('generatorFields').innerHTML = `<div class="splitForm">${common}<section><h3>Учётные данные</h3>${genericField('password', 'Пароль', '', 'type="password" required')}</section></div><section><h3>Шифрование</h3>${select('method', 'Метод', ['aes-128-gcm', 'aes-256-gcm', 'chacha20-ietf-poly1305', '2022-blake3-aes-128-gcm', '2022-blake3-aes-256-gcm', '2022-blake3-chacha20-poly1305'], 'aes-256-gcm')}</section>`
+    }
+    build()
+  }
   function build() {
-    const val = (k) => $('v_' + k).value.trim(),
-      net = val('type'),
-      sec = val('security')
-    const params = { ...p, type: net, security: sec, encryption: p.encryption || 'none' }
-    if (sec !== 'reality') for (const k of ['pqv', 'support-x25519mlkem768']) delete params[k]
-    if (net !== p.type) for (const k of ['extra', 'x_padding_bytes', 'headerType']) delete params[k]
-    const visibility = {
-      sni: sec !== 'none',
-      fp: sec !== 'none',
-      flow: net === 'tcp',
-      alpn: sec === 'tls',
-      pbk: sec === 'reality',
-      sid: sec === 'reality',
-      spx: sec === 'reality',
-      path: ['ws', 'xhttp', 'httpupgrade'].includes(net),
-      host: ['ws', 'xhttp', 'httpupgrade'].includes(net),
-      mode: ['xhttp', 'grpc'].includes(net),
-      serviceName: net === 'grpc',
-      authority: net === 'grpc',
-    }
-    for (const [k, visible] of Object.entries(visibility)) {
-      $('v_' + k).parentNode.hidden = !visible
-      if (visible) params[k] = val(k)
-      else delete params[k]
-    }
     try {
-      const addr = val('address')
+      const addr = read('address'), port = read('port'), tag = read('tag')
       if (!addr || /[\s\\@/?#]/.test(addr)) throw Error('Укажите адрес сервера без протокола')
-      const text = VLESS.uri({
-        address: addr,
-        port: val('port'),
-        tag: val('tag'),
-        uuid: val('uuid'),
-        params,
-      })
-      const check = VLESS.parse(text, core)
+      if (!Number.isInteger(+port) || +port < 1 || +port > 65535) throw Error('Укажите корректный порт')
+      let text
+      if (protocol === 'vless') {
+        const net = read('type'), sec = read('security'), params = { ...p, type: net, security: sec, encryption: p.encryption || 'none' }
+        const visibility = { sni: sec !== 'none', fp: sec !== 'none', flow: net === 'tcp', alpn: sec === 'tls', pbk: sec === 'reality', sid: sec === 'reality', spx: sec === 'reality', path: ['ws', 'xhttp', 'httpupgrade'].includes(net), host: ['ws', 'xhttp', 'httpupgrade'].includes(net), mode: ['xhttp', 'grpc'].includes(net), serviceName: net === 'grpc', authority: net === 'grpc' }
+        for (const [k, visible] of Object.entries(visibility)) { $('v_' + k).parentNode.hidden = !visible; if (visible) params[k] = read(k); else delete params[k] }
+        text = VLESS.uri({ address: addr, port, tag, uuid: read('uuid'), params })
+      } else if (protocol === 'vmess') {
+        const net = read('type'), sec = read('security')
+        text = 'vmess://' + b64(JSON.stringify(clean({ v: '2', ps: tag, add: addr, port: String(port), id: read('uuid'), aid: '0', scy: 'auto', net, type: 'none', host: read('host'), path: read('path') || '/', tls: sec === 'tls' ? 'tls' : 'none', sni: read('sni') })))
+      } else if (protocol === 'trojan') {
+        const q = new URLSearchParams(clean({ security: read('security'), type: read('type'), sni: read('sni'), path: read('path'), host: read('host') }))
+        text = 'trojan://' + encodeURIComponent(read('password')) + '@' + addr + ':' + port + '?' + q.toString() + (tag ? '#' + encodeURIComponent(tag) : '')
+      } else {
+        const method = read('method'), account = b64(method + ':' + read('password'))
+        text = 'ss://' + account + '@' + addr + ':' + port + (tag ? '#' + encodeURIComponent(tag) : '')
+      }
+      const check = Feeds.fromLink(text, core), converted = Feeds.convert(check, core)
       $('built').value = text
-      $('v_status').textContent = check.warnings.join(' · ') || 'Ссылка готова'
+      $('configBuilt').value = core === 'xray' ? JSON.stringify(converted, null, 2) : codecs.stringify({ proxies: [converted] })
+      $('v_status').textContent = check.warnings?.join(' · ') || 'Конфигурация проверена и готова'
       return text
     } catch (e) {
       $('built').value = ''
+      $('configBuilt').value = ''
       $('v_status').textContent = e.message
       return ''
     }
   }
   $('form').oninput = build
-  build()
+  $('form').onchange = (e) => { if (e.target.id === 'g_protocol') renderFields(); else build() }
+  renderFields()
 }
 function normalizedLinesForSwitch() {
   if (configRows || !$('links')?.value.trim() || $('import').disabled) return $('links')?.value || ''
