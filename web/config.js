@@ -98,8 +98,8 @@ function toolbar() {
   return head(
     pages[page] + (isList() ? '' : ' · ' + (core === 'xray' ? 'JSON' : 'YAML')),
     (page === 'mihomo' ? btn('mihomoLive', 'activity', 'Живые подключения', 'small') : '') +
-      (page === 'rules' ? btn('routeGraph', 'git-branch', 'Схема', 'small') : '') +
-      (!isList() ? btn('showDiff', 'git-compare', 'Сравнить', 'small') : '') +
+      (page === 'rules' ? btn('routeGraph', 'route', 'Схема', 'small') : '') +
+      (!isList() ? btn('showDiff', 'replace', 'Сравнить', 'small') : '') +
       (page === 'subscriptions'
       ? btn('go:nodes', 'file-code-2', 'Обычные конфиги', '', 'id="directConfigs"') +
         btn('feedNew', 'plus', 'Добавить подписку', 'primary')
