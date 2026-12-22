@@ -178,18 +178,21 @@ button:disabled {
 .mihomoLive.empty { min-height: 180px; }
 .mihomoTable { font-size: 12px; }
 .mihomoTable td small { display: block; color: var(--muted); }
-.diffView { max-height: 65vh; overflow: auto; margin: 0; padding: 14px; white-space: pre; font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
-.diffView span { display: block; padding: 0 8px; }
+.diffColumns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.diffColumns h3 { margin: 0 0 8px; font-size: 13px; }
+.diffPane { max-height: 58vh; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.diffLine { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; min-height: 25px; padding: 3px 10px; font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.diffLine code { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); }
+.diffNo { color: var(--faint); text-align: right; padding-right: 10px; user-select: none; font-variant-numeric: tabular-nums; }
 .diffSame { color: var(--muted); }
-.diffDel { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
-.diffAdd { color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); }
-.routeGraph { display: grid; gap: 7px; max-height: 65vh; overflow: auto; }
-.routeGraphRow { display: grid; grid-template-columns: 32px minmax(170px, 1fr) 22px minmax(120px, .7fr) 90px; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
-.routeGraphRow small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.routeGraphRow b { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.routeNo { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-.routeArrow { color: var(--blue); font-size: 18px; }
-@media (max-width: 720px) { .routeGraphRow { grid-template-columns: 24px minmax(0, 1fr) 18px minmax(90px, .6fr); } .routeGraphRow > small { display: none; } }
+.diffDel { background: color-mix(in srgb, var(--red) 12%, transparent); }
+.diffAdd { background: color-mix(in srgb, var(--green) 12%, transparent); }
+.diffEmpty { background: color-mix(in srgb, var(--muted) 6%, transparent); opacity: .7; }
+.diffEmptyState { padding: 34px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; }
+@media (max-width: 720px) {
+  .diffColumns { grid-template-columns: 1fr; }
+  .diffPane { max-height: 34vh; }
+}
 .primary,
 .red {
   background: var(--accent);
@@ -939,7 +942,10 @@ dialog {
   color: var(--text);
   border-radius: 16px;
   box-shadow: 0 20px 120px #0005;
-  width: min(530px, 94vw);
+  width: min(980px, calc(100vw - 32px));
+  max-width: 980px;
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
   padding: 24px;
 }
 dialog::backdrop,
@@ -951,6 +957,8 @@ dialog::backdrop,
   margin: 18px 0;
   color: var(--fg);
   line-height: 1.65;
+  max-height: calc(100vh - 170px);
+  overflow: auto;
 }
 code,
 pre,

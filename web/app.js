@@ -339,8 +339,8 @@ async function dnsDiag() {
   const r = await api('dnsDiagnostics')
   const checks = (r.checks || []).map((c) => `<tr><td><b>${esc(c.server)}</b></td><td class="${c.udp ? 'good' : 'bad'}">${c.udp ? 'OK · ' + esc(c.udpMs) + ' мс' : 'Нет ответа'}</td><td class="${c.tcp ? 'good' : 'bad'}">${c.tcp ? 'OK · ' + esc(c.tcpMs) + ' мс' : 'Нет ответа'}</td></tr>`).join('')
   const listener = (r.listeners || []).map((x) => `<li>${esc(x)}</li>`).join('') || '<li>Локальный слушатель порта 53 найден</li>'
-  const body = `<div class="dnsDiag ${r.status === 'ok' ? 'ok' : 'warn'}"><p><b>${r.status === 'ok' ? 'DNS работает' : 'Нужна проверка DNS'}</b></p><p class="hint">${esc(r.hint || 'Ответы получены от настроенных серверов.')}</p><h3>Настроенные nameserver</h3><p>${(r.config || []).map(esc).join(', ') || 'Не найдены'}</p><h3>Порт 53</h3><ul>${listener}</ul><table class="dnsTable"><thead><tr><th>Сервер</th><th>UDP</th><th>TCP</th></tr></thead><tbody>${checks || '<tr><td colspan="3">Проверки не выполнены</td></tr>'}</tbody></table></div>`
-  dialog('Диагностика DNS', body)
+  const body = `<div class="dnsDiag ${r.status === 'ok' ? 'ok' : 'warn'}"><p><b>${r.status === 'ok' ? 'DNS работает' : 'Нужна проверка DNS'}</b></p><p class="hint">${esc(r.hint || 'Ответы получены от настроенных серверов.')}</p><p class="hint">Это аварийная проверка: панель только читает состояние и ничего не меняет.</p><h3>Настроенные nameserver</h3><p>${(r.config || []).map(esc).join(', ') || 'Не найдены'}</p><h3>Порт 53</h3><ul>${listener}</ul><table class="dnsTable"><thead><tr><th>Сервер</th><th>UDP</th><th>TCP</th></tr></thead><tbody>${checks || '<tr><td colspan="3">Проверки не выполнены</td></tr>'}</tbody></table></div>`
+  dialog('Проверка DNS · аварийная диагностика', body)
 }
 async function mihomoLive() {
   const r = await api('mihomoLive')
@@ -356,58 +356,24 @@ async function mihomoLive() {
   dialog('Живые подключения Mihomo', `<p class="hint">Clash API · ${esc(r.endpoint)} · ${esc(r.connectionCount || 0)} подключений · ${esc(r.proxyCount || 0)} прокси</p><table class="dnsTable mihomoTable"><thead><tr><th>Источник</th><th>Назначение</th><th>Цепочка</th><th>Правило</th><th>↓ / ↑</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Активных подключений нет</td></tr>'}</tbody></table>`)
 }
 function showDiff() {
-  const before = saved.split(/\r?\n/), after = draft.split(/\r?\n/), rows = []
+  const before = saved.split(/\r?\n/), after = draft.split(/\r?\n/), oldRows = [], newRows = []
   const max = Math.max(before.length, after.length)
+  let changed = false
   for (let i = 0; i < max; i++) {
-    if (before[i] === after[i]) rows.push(`<span class="diffSame"> ${String(i + 1).padStart(4, ' ')}  ${esc(before[i] || '')}</span>`)
-    else {
-      if (before[i] !== undefined) rows.push(`<span class="diffDel">−${String(i + 1).padStart(4, ' ')}  ${esc(before[i])}</span>`)
-      if (after[i] !== undefined) rows.push(`<span class="diffAdd">+${String(i + 1).padStart(4, ' ')}  ${esc(after[i])}</span>`)
-    }
-    if (rows.length >= 800) {
-      rows.push('<span class="diffSame">… сравнение ограничено 800 строками</span>')
+    const same = before[i] === after[i]
+    const oldClass = same ? 'diffSame' : before[i] === undefined ? 'diffEmpty' : 'diffDel'
+    const newClass = same ? 'diffSame' : after[i] === undefined ? 'diffEmpty' : 'diffAdd'
+    if (!same) changed = true
+    oldRows.push(`<div class="diffLine ${oldClass}"><span class="diffNo">${before[i] === undefined ? '' : i + 1}</span><code>${before[i] === undefined ? '&nbsp;' : esc(before[i])}</code></div>`)
+    newRows.push(`<div class="diffLine ${newClass}"><span class="diffNo">${after[i] === undefined ? '' : i + 1}</span><code>${after[i] === undefined ? '&nbsp;' : esc(after[i])}</code></div>`)
+    if (oldRows.length >= 800) {
+      oldRows.push('<div class="diffLine diffEmpty"><span class="diffNo">…</span><code>Сравнение ограничено 800 строками</code></div>')
+      newRows.push('<div class="diffLine diffEmpty"><span class="diffNo">…</span><code>Сравнение ограничено 800 строками</code></div>')
       break
     }
   }
-  dialog('Сравнение с сохранённым файлом', `<p class="hint">Красное — удалено, зелёное — добавлено. Сравнение построчное и ничего не записывает.</p><pre class="diffView">${rows.join('\n') || 'Изменений нет'}</pre>`)
-}
-async function routeGraph() {
-  let root
-  try {
-    root = core === 'xray' ? parseJSON(draft) : yamlDoc(draft).toJS({ maxAliasCount: 50 })
-  } catch (e) {
-    throw Error('Сначала исправьте синтаксис: ' + e.message)
-  }
-  const rules = core === 'xray' ? root.routing?.rules || [] : root.rules || []
-  const targets = new Map()
-  if (core === 'xray') {
-    for (const balancer of root.routing?.balancers || []) targets.set(balancer.tag, 'Балансировщик')
-    const outFile = files.xray.find((f) => f.includes('outbounds'))
-    if (outFile) {
-      try {
-        const out = await api('read', { core: 'xray', file: outFile })
-        for (const node of parseJSON(out.text).outbounds || []) if (node.tag) targets.set(node.tag, node.protocol || 'Сервер')
-      } catch {}
-    }
-  } else {
-    for (const group of root['proxy-groups'] || []) if (group.name) targets.set(group.name, 'Группа')
-    for (const node of root.proxies || []) if (node.name) targets.set(node.name, node.type || 'Сервер')
-  }
-  const rows = rules.map((rule, i) => {
-    let target = 'DIRECT', match = '', detail = ''
-    if (core === 'mihomo' && typeof rule === 'string') {
-      const parts = rule.split(',').map((x) => x.trim())
-      target = parts.pop() || 'DIRECT'
-      match = parts.join(', ')
-      detail = parts[0] || ''
-    } else {
-      target = core === 'xray' ? rule.balancerTag || rule.outboundTag : rule.proxy || rule['proxy-group'] || 'DIRECT'
-      match = [rule.domain, rule.domains, rule.ip, rule.network, rule.port].flat().filter(Boolean).join(', ')
-      detail = Object.entries(rule).filter(([k]) => !['domain', 'domains', 'ip', 'network', 'port', 'outboundTag', 'balancerTag', 'proxy', 'proxy-group'].includes(k)).map(([k, v]) => k + ': ' + (Array.isArray(v) ? v.join(', ') : v)).join(' · ')
-    }
-    return `<div class="routeGraphRow"><span class="routeNo">${i + 1}</span><div><b>${esc(match || 'Остальные запросы')}</b><small>${esc(detail)}</small></div><span class="routeArrow">→</span><strong>${esc(target || 'DIRECT')}</strong><small>${esc(targets.get(target) || '')}</small></div>`
-  }).join('')
-  dialog('Схема маршрутизации', `<p class="hint">${rules.length} правил · источник: ${esc(file)}</p><div class="routeGraph">${rows || '<div class="empty">Правила маршрутизации не найдены</div>'}</div>`)
+  const panes = `<div class="diffColumns"><section><h3>Сохранённый файл</h3><div class="diffPane">${oldRows.join('')}</div></section><section><h3>Черновик</h3><div class="diffPane">${newRows.join('')}</div></section></div>`
+  dialog('Сравнение с сохранённым файлом', `<p class="hint">Красное — удалено, зелёное — добавлено. Слева сохранённая версия, справа черновик. Сравнение ничего не записывает.</p>${changed ? panes : '<div class="diffEmptyState">Изменений нет</div>'}`)
 }
 window.addEventListener('resize', drawGraph)
 function logTable(list) {
@@ -722,9 +688,6 @@ document.addEventListener('click', async (ev) => {
         break
       case 'showDiff':
         showDiff()
-        break
-      case 'routeGraph':
-        await routeGraph()
         break
       case 'changePassword':
         changePassword()
