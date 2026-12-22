@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	panelVersion = "1.3.4"
+	panelVersion = "1.3.5"
 	releaseURL   = "https://api.github.com/repos/SamFlynn/KeenFlow/releases/latest"
 )
 
