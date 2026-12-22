@@ -88,10 +88,10 @@ func mihomoGet(base, secret, path string) (map[string]any, error) {
 func (p *panel) mihomoLive() (obj, error) {
 	if p.demo {
 		return obj{
-			"available":    true,
-			"endpoint":     "127.0.0.1:9090",
-			"connections":  []obj{{"id": "demo-1", "metadata": obj{"sourceIP": "192.168.1.21", "host": "example.com", "destinationIP": "93.184.216.34", "destinationPort": "443", "network": "tcp"}, "chains": []any{"Proxy", "DIRECT"}, "rule": "MATCH", "upload": 1024, "download": 8192}},
-			"proxyCount":   2,
+			"available":       true,
+			"endpoint":        "127.0.0.1:9090",
+			"connections":     []obj{{"id": "demo-1", "metadata": obj{"sourceIP": "192.168.1.21", "host": "example.com", "destinationIP": "93.184.216.34", "destinationPort": "443", "network": "tcp"}, "chains": []any{"Proxy", "DIRECT"}, "rule": "MATCH", "upload": 1024, "download": 8192}},
+			"proxyCount":      2,
 			"connectionCount": 1,
 		}, nil
 	}
@@ -117,4 +117,3 @@ func (p *panel) mihomoLive() (obj, error) {
 		"proxyCount":      proxyCount,
 	}, nil
 }
-

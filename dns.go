@@ -63,7 +63,7 @@ func (p *panel) dnsDiagnostics() (obj, error) {
 			"udp53":     true,
 			"tcp53":     true,
 			"listeners": []string{"AdGuard Home · 192.168.1.91:53"},
-			"checks": []obj{{"server": "1.1.1.1", "udp": true, "tcp": true, "udpMs": 34, "tcpMs": 71}, {"server": "9.9.9.9", "udp": true, "tcp": true, "udpMs": 58, "tcpMs": 96}},
+			"checks":    []obj{{"server": "1.1.1.1", "udp": true, "tcp": true, "udpMs": 34, "tcpMs": 71}, {"server": "9.9.9.9", "udp": true, "tcp": true, "udpMs": 58, "tcpMs": 96}},
 		}, nil
 	}
 	servers := dnsServers("/opt/etc/resolv.conf")
