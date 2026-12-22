@@ -10,7 +10,7 @@ import (
 
 const (
 	panelVersion = "1.3.5"
-	releaseURL   = "https://api.github.com/repos/SamFlynn/KeenFlow/releases/latest"
+	releaseURL   = "https://api.github.com/repos/ShavaWalker/KeenFlow/releases/latest"
 )
 
 type githubRelease struct {
@@ -21,7 +21,7 @@ type githubRelease struct {
 func (p *panel) updateCheck() (obj, error) {
 	result := obj{
 		"current":   panelVersion,
-		"url":       "https://github.com/SamFlynn/KeenFlow/releases",
+		"url":       "https://github.com/ShavaWalker/KeenFlow/releases",
 		"available": false,
 	}
 	if p.demo {
