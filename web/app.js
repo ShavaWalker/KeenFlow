@@ -394,9 +394,18 @@ async function routeGraph() {
     for (const node of root.proxies || []) if (node.name) targets.set(node.name, node.type || 'Сервер')
   }
   const rows = rules.map((rule, i) => {
-    const target = core === 'xray' ? rule.balancerTag || rule.outboundTag : rule.proxy || rule['proxy-group'] || 'DIRECT'
-    const match = [rule.domain, rule.domains, rule.ip, rule.network, rule.port].flat().filter(Boolean).join(', ')
-    return `<div class="routeGraphRow"><span class="routeNo">${i + 1}</span><div><b>${esc(match || 'Остальные запросы')}</b><small>${esc(Object.entries(rule).filter(([k]) => !['domain', 'domains', 'ip', 'network', 'port', 'outboundTag', 'balancerTag', 'proxy', 'proxy-group'].includes(k)).map(([k, v]) => k + ': ' + (Array.isArray(v) ? v.join(', ') : v)).join(' · '))}</small></div><span class="routeArrow">→</span><strong>${esc(target || 'DIRECT')}</strong><small>${esc(targets.get(target) || '')}</small></div>`
+    let target = 'DIRECT', match = '', detail = ''
+    if (core === 'mihomo' && typeof rule === 'string') {
+      const parts = rule.split(',').map((x) => x.trim())
+      target = parts.pop() || 'DIRECT'
+      match = parts.join(', ')
+      detail = parts[0] || ''
+    } else {
+      target = core === 'xray' ? rule.balancerTag || rule.outboundTag : rule.proxy || rule['proxy-group'] || 'DIRECT'
+      match = [rule.domain, rule.domains, rule.ip, rule.network, rule.port].flat().filter(Boolean).join(', ')
+      detail = Object.entries(rule).filter(([k]) => !['domain', 'domains', 'ip', 'network', 'port', 'outboundTag', 'balancerTag', 'proxy', 'proxy-group'].includes(k)).map(([k, v]) => k + ': ' + (Array.isArray(v) ? v.join(', ') : v)).join(' · ')
+    }
+    return `<div class="routeGraphRow"><span class="routeNo">${i + 1}</span><div><b>${esc(match || 'Остальные запросы')}</b><small>${esc(detail)}</small></div><span class="routeArrow">→</span><strong>${esc(target || 'DIRECT')}</strong><small>${esc(targets.get(target) || '')}</small></div>`
   }).join('')
   dialog('Схема маршрутизации', `<p class="hint">${rules.length} правил · источник: ${esc(file)}</p><div class="routeGraph">${rows || '<div class="empty">Правила маршрутизации не найдены</div>'}</div>`)
 }
