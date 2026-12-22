@@ -15,6 +15,20 @@ KeenFlow — веб-панель для роутеров Keenetic с Entware и 
 
 Панель изменяет конфигурации только после действий **Проверить → Сохранить**. Перед записью создаётся резервная копия. Настройки Xray, Mihomo и XKeen не удаляются при установке или удалении KeenFlow.
 
+## Скриншоты
+
+### Прокси-серверы
+
+![Раздел прокси-серверов](docs/screenshots/proxy-servers.png)
+
+### Импорт подписки
+
+![Импорт подписки](docs/screenshots/subscription-import.png)
+
+### Редактор Xray
+
+![Редактор конфигурации Xray](docs/screenshots/xray-editor.png)
+
 ## Что нужно
 
 - Keenetic с Entware и доступом root по SSH именно к Entware;
