@@ -44,7 +44,11 @@ func (p *panel) copyTrialConfigs() (int, error) {
 			if core == "mihomo" && name != "config.yaml" {
 				continue
 			}
-			raw, err := readFile(filepath.Join(source.dir(core), name))
+			path, err := source.filePath(core, name)
+			if err != nil {
+				return count, fmt.Errorf("Не удалось найти %s: %w", name, err)
+			}
+			raw, err := readFile(path)
 			if err != nil {
 				return count, fmt.Errorf("Не удалось скопировать %s: %w", name, err)
 			}

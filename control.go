@@ -92,7 +92,11 @@ func (p *panel) validateCore(target string, incoming bool) error {
 		return errors.New("Нет конфигурации " + label)
 	}
 	for _, name := range files {
-		b, e := readFile(filepath.Join(p.dir(target), name))
+		path, e := p.filePath(target, name)
+		if e != nil {
+			return fmt.Errorf("%s · %s · %w", label, name, e)
+		}
+		b, e := readFile(path)
 		if e != nil {
 			return fmt.Errorf("%s · %s · %w", label, name, e)
 		}
@@ -109,7 +113,7 @@ func (p *panel) validateCore(target string, incoming bool) error {
 			if p.trial {
 				continue
 			}
-			if _, e = p.run(12, "yq", "-o=json", ".", filepath.Join(p.dir(target), name)); e != nil {
+			if _, e = p.run(12, "yq", "-o=json", ".", path); e != nil {
 				return errors.New("yq не прочитал config.yaml. Проверьте YAML и версию yq")
 			}
 		}

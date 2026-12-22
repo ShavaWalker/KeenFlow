@@ -148,7 +148,7 @@ async function openFile(name, token = ++renderID) {
   saved = draft = r.text
   editor = null
   const options = files[core]
-    .filter((f) => !isList() || core === 'xray' || f === 'config.yaml')
+    .filter((f) => !isList() || core === 'xray' || f.endsWith('.yaml') || f.endsWith('.yml'))
     .map((f) => `<option ${f === file ? 'selected' : ''}>${esc(f)}</option>`)
     .join('')
   $('view').innerHTML =
@@ -171,10 +171,12 @@ async function openFile(name, token = ++renderID) {
       toast(e.message, true)
     }
   }
-  if (page === 'subscriptions') await mountSubscriptions(token)
-  else if (isServers()) mountStudio()
+  if (!readOnly()) {
+    if (page === 'subscriptions') await mountSubscriptions(token)
+    else if (isServers()) mountStudio()
+  }
   if (token !== renderID) return
-  if (isList()) showList()
+  if (isList() && !readOnly()) showList()
   else {
     $('content').innerHTML = '<textarea id="code" aria-label="Конфигурация"></textarea>'
     $('code').value = draft

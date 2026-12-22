@@ -55,6 +55,33 @@ func (p *panel) dir(core string) string {
 	}
 	return filepath.Join(p.base, "etc/xray/configs")
 }
+// filePath resolves a managed configuration file while keeping symlinks inside
+// the core directory. XKeen commonly exposes Mihomo's active profile through
+// /opt/etc/mihomo/config.yaml -> profiles/default.yaml.
+func (p *panel) filePath(core, name string) (string, error) {
+	if !allowed(core, name) {
+		return "", errors.New("Файл недоступен")
+	}
+	dir := p.dir(core)
+	path := filepath.Join(dir, name)
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return "", err
+	}
+	realDir, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(realDir, target)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+		return "", errors.New("Ссылка на файл выходит за каталог конфигурации")
+	}
+	info, err := os.Stat(target)
+	if err != nil || !info.Mode().IsRegular() {
+		return "", errors.New("Файл отсутствует или не является обычным файлом")
+	}
+	return target, nil
+}
 func allowed(core, name string) bool {
 	if !safeName.MatchString(name) {
 		return false
@@ -67,10 +94,14 @@ func (p *panel) files() map[string][]string {
 	for core := range m {
 		entries, _ := os.ReadDir(p.dir(core))
 		for _, f := range entries {
-			if allowed(core, f.Name()) && f.Type().IsRegular() {
+			if !allowed(core, f.Name()) {
+				continue
+			}
+			if _, err := p.filePath(core, f.Name()); err == nil {
 				m[core] = append(m[core], f.Name())
 			}
 		}
+		sort.Strings(m[core])
 	}
 	return m
 }
@@ -252,7 +283,10 @@ func (p *panel) config(op string, q request) (any, error) {
 	if !allowed(q.Core, q.File) {
 		return nil, errors.New("Файл недоступен")
 	}
-	path := filepath.Join(p.dir(q.Core), q.File)
+	path, e := p.filePath(q.Core, q.File)
+	if e != nil {
+		return nil, e
+	}
 	candidate := []byte(q.Text)
 	if op == "preview" || op == "restore" {
 		if !backupID.MatchString(q.ID) {

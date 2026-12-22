@@ -14,8 +14,12 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-func mihomoController() (string, string, error) {
-	b, err := readFile("/opt/etc/mihomo/config.yaml")
+func (p *panel) mihomoController() (string, string, error) {
+	path, err := p.filePath("mihomo", "config.yaml")
+	if err != nil {
+		return "", "", errors.New("Не найден config.yaml Mihomo")
+	}
+	b, err := readFile(path)
 	if err != nil {
 		return "", "", errors.New("Не найден config.yaml Mihomo")
 	}
@@ -95,7 +99,7 @@ func (p *panel) mihomoLive() (obj, error) {
 			"connectionCount": 1,
 		}, nil
 	}
-	base, secret, err := mihomoController()
+	base, secret, err := p.mihomoController()
 	if err != nil {
 		return obj{"available": false, "error": err.Error()}, nil
 	}

@@ -65,7 +65,11 @@ func (p *panel) logConfig(source string) (obj, error) {
 		return obj{"core": core, "level": level, "enabled": (access != "" && access != "none") || (errorPath != "" && errorPath != "none"), "access": access, "error": errorPath}, nil
 	}
 
-	b, err := readFile(filepath.Join(p.dir(core), "config.yaml"))
+	configPath, err := p.filePath(core, "config.yaml")
+	if err != nil {
+		return nil, err
+	}
+	b, err := readFile(configPath)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +136,10 @@ func (p *panel) logControl(q request) (obj, error) {
 		return obj{"message": "Настройки записи Xray сохранены. Перезапустите Xray для применения.", "level": level, "enabled": level != "none"}, nil
 	}
 
-	path := filepath.Join(p.dir(core), "config.yaml")
+	path, err := p.filePath(core, "config.yaml")
+	if err != nil {
+		return nil, err
+	}
 	old, err := readFile(path)
 	if err != nil {
 		return nil, err
