@@ -190,6 +190,7 @@ button:disabled {
 .diffEmpty { background: color-mix(in srgb, var(--muted) 6%, transparent); opacity: .7; }
 .diffEmptyState { padding: 34px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; }
 @media (max-width: 720px) {
+  dialog:has(.diffColumns) { width: min(620px, calc(100vw - 20px)); }
   .diffColumns { grid-template-columns: 1fr; }
   .diffPane { max-height: 34vh; }
 }
@@ -942,11 +943,14 @@ dialog {
   color: var(--text);
   border-radius: 16px;
   box-shadow: 0 20px 120px #0005;
-  width: min(980px, calc(100vw - 32px));
-  max-width: 980px;
+  width: min(530px, 94vw);
   max-height: calc(100vh - 32px);
   overflow: hidden;
   padding: 24px;
+}
+dialog:has(.diffColumns) {
+  width: min(980px, calc(100vw - 32px));
+  max-width: 980px;
 }
 dialog::backdrop,
 #veil {
