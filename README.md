@@ -133,4 +133,4 @@ go test ./...
 CGO_ENABLED=0 GOOS=linux GOARCH=mipsle GOMIPS=softfloat go build -trimpath -ldflags="-s -w" -o keenflow-mipsle .
 ```
 
-Проект вдохновлён интерфейсом [Xkeen-UI](https://github.com/umarcheh001/Xkeen-UI). Лицензии сторонних компонентов находятся в каталоге `licenses`.
+Лицензии сторонних компонентов находятся в каталоге `licenses`.
