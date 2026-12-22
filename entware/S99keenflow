@@ -1,0 +1,71 @@
+#!/bin/sh
+# KeenFlow service for Entware
+export PATH=/opt/sbin:/opt/bin:/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+bin=/opt/sbin/keenflow
+data=/opt/var/lib/keenflow
+log=/opt/var/log/keenflow.log
+pidfile=/opt/var/run/keenflow.pid
+panel_pids() {
+ addr=$(cat "$data/listen" 2>/dev/null) || return 0
+ for proc in /proc/[0-9]*; do
+  [ -r "$proc/comm" ] || continue
+  [ "$(cat "$proc/comm" 2>/dev/null)" = "keenflow" ] || continue
+  cmd=$(tr '\000' ' ' < "$proc/cmdline" 2>/dev/null)
+  case "$cmd" in
+   *"$addr"*) echo "${proc##*/}" ;;
+  esac
+ done
+}
+running() {
+ [ -s "$pidfile" ] || return 1
+ pid=$(cat "$pidfile")
+ case "$pid" in ''|*[!0-9]*) return 1;; esac
+ exe=$(readlink "/proc/$pid/exe" 2>/dev/null)
+ case "$exe" in "$(readlink -f "$bin")"|"$(readlink -f "$bin") (deleted)") return 0;; esac
+ return 1
+}
+start_panel() {
+ if running; then echo "KeenFlow уже запущен, PID $pid"; return 0; fi
+ orphans=$(panel_pids)
+ if [ -n "$orphans" ]; then echo "KeenFlow уже запущен, PID $orphans"; return 0; fi
+ mkdir -p /opt/var/run /opt/var/log || return 1
+ addr=$(cat "$data/listen") || return 1
+ iface=""
+ if [ -f "$data/iface" ]; then iface=$(cat "$data/iface"); fi
+ cd /opt || return 1
+ export GOMAXPROCS=2
+ if command -v nohup >/dev/null 2>&1; then
+  nohup "$bin" -listen "$addr" -iface "$iface" </dev/null >"$log" 2>&1 &
+ else
+  "$bin" -listen "$addr" -iface "$iface" </dev/null >"$log" 2>&1 &
+ fi
+ echo "$!" > "$pidfile"
+ for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  sleep 1
+  if ! running; then cat "$log"; echo "Панель не запустилась"; return 1; fi
+  if grep -q '://' "$log"; then cat "$log"; return 0; fi
+ done
+ echo "Проверьте журнал $log"
+}
+stop_panel() {
+ pids=$(panel_pids)
+ if running && [ -n "$pid" ]; then pids="$pid $pids"; fi
+ if [ -n "$pids" ]; then
+  for id in $pids; do kill "$id" 2>/dev/null || true; done
+  for i in 1 2 3 4 5; do
+   sleep 1
+   [ -z "$(panel_pids)" ] && break
+  done
+  if [ -n "$(panel_pids)" ]; then echo "Не удалось остановить KeenFlow"; return 1; fi
+ fi
+ rm -f "$pidfile"
+ echo "KeenFlow остановлен"
+}
+case "$1" in
+ start) start_panel ;;
+ stop) stop_panel ;;
+ restart) stop_panel && start_panel ;;
+ status) if running; then echo "KeenFlow запущен, PID $pid"; else echo "KeenFlow остановлен"; exit 1; fi ;;
+ *) echo "S99keenflow {start|stop|restart|status}"; exit 1 ;;
+esac

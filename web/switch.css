@@ -1,0 +1,139 @@
+#trialNotice {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 10px var(--pad);
+  background: color-mix(in srgb, var(--orange) 10%, var(--bar));
+  border-bottom: 1px solid color-mix(in srgb, var(--orange) 28%, var(--line));
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+#trialNotice b {
+  color: var(--orange);
+  margin-right: 8px;
+}
+.guardIntro p {
+  margin: 12px 0;
+  line-height: 1.55;
+}
+.guardIntro .checkRow {
+  margin: 12px 0 0;
+  padding: 10px;
+  border-radius: 8px;
+}
+.switchPath {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--blue);
+  font-weight: 600;
+  background: var(--sel);
+  padding: 12px;
+  border-radius: 10px;
+}
+#guard {
+  max-width: 1710px;
+  margin: 0 auto;
+  padding: 18px var(--pad) 0;
+}
+#guard:has(.trial) {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.switchBox {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  background: var(--card);
+  border-radius: 14px;
+  padding: 17px 21px;
+  color: var(--blue);
+  border: 1px solid color-mix(in srgb, currentColor 42%, var(--line));
+  box-shadow: var(--shadow);
+  flex-wrap: wrap;
+}
+.switchBox.trial {
+  color: var(--orange);
+}
+.switchBox.finished {
+  color: var(--green);
+}
+.switchBox.bad {
+  color: var(--red, #e96a75);
+}
+.switchBox .actions {
+  margin-left: auto;
+}
+.guardGlyph {
+  display: grid;
+  place-items: center;
+}
+.switchMessage {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: min(100%, 290px);
+  overflow-wrap: anywhere;
+}
+.switchMessage small,
+.diagRow span {
+  color: var(--fg);
+  line-height: 1.45;
+}
+#secondsLeft {
+  font-variant-numeric: tabular-nums;
+  margin-left: 5px;
+}
+.diagRow {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 115px 1fr;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#diagResult small {
+  margin-top: 14px;
+  display: block;
+}
+.engines .between button.link {
+  padding: 0;
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .switchBox {
+    padding: 13px;
+    gap: 10px;
+  }
+  .switchMessage {
+    min-width: 0;
+    flex-basis: 76%;
+  }
+  .switchBox .actions {
+    gap: 7px;
+  }
+  .switchBox .small {
+    font-size: 12px;
+    flex: auto;
+  }
+  .diagRow {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}
+@media (max-width: 450px) {
+  .switchBox .actions {
+    width: 100%;
+  }
+  .switchBox .small {
+    width: 100%;
+  }
+  .switchBox .icon {
+    margin-left: auto;
+  }
+  .engines .between button svg {
+    display: none;
+  }
+}

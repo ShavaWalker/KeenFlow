@@ -1,0 +1,588 @@
+.subCard.card {
+  padding: 0;
+  margin-bottom: var(--gap);
+  overflow: hidden;
+}
+.subEditor #content,
+.subEditor .foot {
+  display: none;
+}
+.subEditor .editBar {
+  border-bottom: 0;
+}
+.feedStart {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  padding: 46px 24px;
+  text-align: center;
+}
+.feedStart > svg {
+  color: var(--blue);
+}
+.feedStart p {
+  color: var(--muted);
+  max-width: 430px;
+}
+.feedTop,
+.feedMeta,
+.feedIdentity,
+.feedLine,
+.feedTools,
+.feedFooter,
+.feedControls,
+.feedInfo,
+.feedServer,
+.feedPresence span,
+.feedLine small,
+.feedMeta span,
+.feedWarn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.feedTop,
+.feedLine,
+.feedTools,
+.feedFooter {
+  padding: 19px 24px;
+  justify-content: space-between;
+}
+.feedTop,
+.feedLine {
+  background: color-mix(in srgb, var(--blue) 3%, var(--card));
+}
+.feedTop {
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-bottom: 0;
+}
+.feedLine {
+  padding-top: 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.feedLine small,
+.feedMeta span {
+  gap: 6px;
+}
+.feedMeta {
+  gap: 21px;
+  color: var(--fg);
+  font-size: 12px;
+  margin-left: auto;
+}
+.feedIcon {
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+  background: var(--sel);
+  width: 45px;
+  height: 45px;
+  border-radius: 12px;
+  flex: none;
+}
+.feedTitle {
+  min-width: 0;
+}
+.feedTitle select {
+  margin-left: -7px;
+  display: block;
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  background-image: none;
+  appearance: auto;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.3px;
+  max-width: min(36vw, 380px);
+  text-overflow: ellipsis;
+}
+.feedTitle option {
+  background: var(--card);
+  font-size: 14px;
+}
+.feedTitle small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 3px;
+}
+.feedQuota {
+  min-width: 155px;
+}
+.feedQuota > div {
+  height: 5px;
+  margin-top: 7px;
+  background: var(--stroke);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.feedQuota i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  border-radius: 8px;
+}
+.feedTools .actions {
+  min-width: 0;
+}
+.feedTools input,
+.feedTools select {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  font-size: 13px;
+}
+.feedTools h2 {
+  flex: none;
+}
+#feedCount {
+  font-size: 12px;
+  background: var(--raised);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  padding: 2px 7px;
+  border-radius: 7px;
+  margin-left: 4px;
+  vertical-align: 1px;
+}
+.feedRow {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1.9fr) minmax(94px, 0.75fr) minmax(93px, 0.75fr) minmax(
+      90px,
+      0.6fr
+    ) minmax(72px, 0.5fr) 116px;
+  gap: 15px;
+  align-items: center;
+  padding: 15px 24px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.feedRow input[type='checkbox'] {
+  appearance: auto;
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+.feedRow.picked {
+  background: color-mix(in srgb, var(--blue) 7%, var(--card));
+}
+.feedLabels {
+  background: var(--bar);
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 12px;
+  padding-block: 12px;
+}
+.feedServer {
+  cursor: pointer;
+  min-width: 0;
+}
+.feedInfo .clip,
+.feedServer .clip {
+  display: block;
+}
+.feedInfo .clip b,
+.feedServer b {
+  font-size: 14px;
+}
+.feedInfo {
+  margin: 8px 0;
+}
+.feedInfo ~ h3 {
+  margin-top: 16px;
+}
+.feedFlag {
+  width: 32px;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--raised);
+  border: 1px solid #8794ab22;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--fg);
+  font-size: 11px;
+  font-weight: 660;
+  letter-spacing: 0.3px;
+}
+.feedFlag:is(.flagNL, .flagDE, .flagFI, .flagFR, .flagSE, .flagAT) {
+  color: transparent;
+  width: 28px;
+  height: 20px;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #808daa24;
+  border-radius: 4px;
+}
+.flagNL {
+  background: linear-gradient(#dd4450 33.3%, #fff 33.3% 66.6%, #426cd0 66.6%);
+}
+.flagDE {
+  background: linear-gradient(#06080d 33.3%, #ed3844 33.3% 66.6%, #ffcb36 66.6%);
+}
+.flagFI {
+  background:
+    linear-gradient(90deg, transparent 29%, #164e95 29% 44%, transparent 44%),
+    linear-gradient(white 38%, #164e95 38% 62%, white 62%);
+}
+.flagFR {
+  background: linear-gradient(90deg, #234dba 33.3%, #fff 33.3% 66.6%, #ea424a 66.6%);
+}
+.flagSE {
+  background:
+    linear-gradient(90deg, transparent 29%, #ffcf30 29% 44%, transparent 44%),
+    linear-gradient(#137ec3 38%, #ffcf30 38% 62%, #137ec3 62%);
+}
+.flagAT {
+  background: linear-gradient(#e3344b 33.3%, #fff 33.3% 66.6%, #e3344b 66.6%);
+}
+.protocol {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  border-radius: 5px;
+  padding: 2px 8px;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.proto-vless {
+  color: var(--blue);
+}
+.proto-trojan {
+  color: var(--teal);
+}
+.proto-vmess {
+  color: var(--purple);
+}
+.proto-ss {
+  color: var(--orange);
+}
+.transport {
+  color: var(--fg);
+  font-weight: 530;
+  font-size: 12px;
+}
+.transport small {
+  display: block;
+  font-size: 11px;
+  font-weight: 450;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.feedPresence {
+  color: var(--muted);
+}
+.feedPresence span,
+.feedControls {
+  gap: 5px;
+}
+.feedControls {
+  justify-content: end;
+}
+.feedWarn {
+  color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 8%, transparent);
+  padding: 11px 16px;
+  font-size: 12px;
+  line-height: 1.55;
+  border-radius: 8px;
+  margin: 14px 20px 0;
+}
+.dialogBody .feedWarn {
+  margin-left: 0;
+  margin-right: 0;
+}
+#feedModes {
+  width: fit-content;
+  margin: 19px 0 10px;
+}
+.feedFooter {
+  border-top: 1px solid var(--line);
+  background: var(--bar);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.feedFooter .line {
+  flex-wrap: wrap;
+}
+#feedPager:not(:empty) {
+  padding: 6px 21px;
+  border-top: 1px solid var(--line);
+}
+#feedChosen {
+  color: var(--fg);
+}
+#feedRows {
+  max-height: min(65vh, 690px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+@media (max-width: 1130px) {
+  .feedTop,
+  .feedLine,
+  .feedTools,
+  .feedFooter,
+  .feedRow {
+    padding-inline: 16px;
+  }
+  .feedTop {
+    gap: 10px;
+  }
+  .feedRow {
+    gap: 11px;
+    grid-template-columns: 18px minmax(0, 1.55fr) 92px 90px 89px 68px 109px;
+  }
+  .feedMeta {
+    gap: 10px;
+  }
+  .feedIdentity {
+    gap: 9px;
+  }
+  .feedTitle select {
+    max-width: 230px;
+  }
+  .feedControls {
+    gap: 1px;
+  }
+  .feedServer {
+    gap: 9px;
+  }
+}
+@media (max-width: 970px) {
+  .feedTop {
+    flex-wrap: wrap;
+  }
+  .feedTop .actions {
+    margin-left: auto;
+  }
+  .feedMeta {
+    order: 3;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .feedQuota {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .feedQuota > div {
+    width: 90px;
+    margin: 0;
+  }
+  .feedTools {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 1030px) {
+  .feedRow {
+    grid-template-columns: 18px minmax(0, 1fr) 92px 85px 89px 108px;
+    gap: 9px;
+  }
+  .feedRow > .feedPresence,
+  .feedLabels > span:nth-child(6) {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .feedTools .actions {
+    flex: 1;
+  }
+  .feedTools .search {
+    min-width: 145px;
+  }
+  .feedFooter {
+    padding-block: 14px;
+  }
+  .feedTools h2 {
+    font-size: 16px;
+  }
+  .feedLine small:last-child {
+    display: none;
+  }
+  .feedFooter .line {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .feedFooter .actions {
+    width: 100%;
+  }
+  .feedFooter .actions button {
+    flex: 1;
+    font-size: 12px;
+    padding: 9px;
+  }
+  .feedLine {
+    padding-bottom: 12px;
+  }
+}
+@media (max-width: 690px) {
+  .feedLabels {
+    grid-template-columns: 18px 1fr;
+  }
+  .feedLabels span:nth-child(n + 3) {
+    display: none;
+  }
+  .feedRow:not(.feedLabels) {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 6px 9px;
+    padding-block: 12px;
+  }
+  .feedRow input {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .pingCell {
+    grid-row: 1;
+    grid-column: 3;
+    text-align: right;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .feedServer {
+    grid-column: 2/3;
+    grid-row: 1;
+  }
+  .feedControls {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .feedRow:not(.feedLabels) > div:nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+  .feedRow .transport {
+    grid-row: 2;
+    grid-column: 2;
+    align-self: end;
+    margin-top: 25px;
+    font-size: 10px;
+  }
+  .feedRow .transport small {
+    display: inline;
+    margin-left: 6px;
+    font-size: 10px;
+  }
+  .feedRow .feedPresence:has(span) {
+    display: block;
+    font-size: 10px;
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .feedRow .feedPresence span {
+    font-size: 0;
+  }
+  .feedTop,
+  .feedLine,
+  .feedTools,
+  .feedFooter,
+  .feedRow {
+    padding-inline: 13px;
+  }
+  .feedTop .actions {
+    gap: 1px;
+  }
+  .feedTop .small {
+    font-size: 11px;
+    padding: 6px 7px;
+    gap: 4px;
+  }
+  .feedTop .actions button svg {
+    width: 14px;
+  }
+  .feedTitle select {
+    font-size: 15px;
+    max-width: calc(100vw - 245px);
+  }
+  .feedIdentity {
+    flex: 1;
+  }
+  .feedTitle small {
+    font-size: 10px;
+  }
+  .feedIcon {
+    width: 35px;
+    height: 35px;
+  }
+  .feedMeta {
+    font-size: 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .feedLine small {
+    font-size: 10px;
+  }
+  .feedMeta span {
+    gap: 4px;
+  }
+  .feedQuota {
+    min-width: 0;
+  }
+  .feedQuota > div {
+    width: 47px;
+  }
+  .feedTools .actions {
+    width: 100%;
+    flex: auto;
+    gap: 7px;
+  }
+  .feedTools select {
+    max-width: 44%;
+  }
+  .feedTools input,
+  .feedTools select {
+    font-size: 12px;
+  }
+  .feedFooter .actions {
+    gap: 5px;
+  }
+  .feedFooter .actions button {
+    font-size: 11px;
+    padding: 8px 5px;
+    gap: 5px;
+  }
+  .feedFooter .actions button svg {
+    display: none;
+  }
+  .feedTools {
+    padding-block: 13px;
+  }
+  .feedWarn {
+    margin: 10px;
+  }
+  .feedServer b {
+    font-size: 13px;
+  }
+  .feedServer .clip div {
+    font-size: 11px;
+  }
+  .protocol {
+    font-size: 10px;
+    line-height: 16px;
+  }
+  #feedRows {
+    max-height: 52vh;
+  }
+  .feedFooter {
+    gap: 6px;
+  }
+}
+@media (max-width: 360px) {
+  .feedTop .small svg,
+  .feedIcon {
+    display: none;
+  }
+  .feedTitle select {
+    max-width: 120px;
+  }
+  .feedTools .search {
+    min-width: 125px;
+  }
+}

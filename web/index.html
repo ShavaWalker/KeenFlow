@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KeenFlow</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/vendor/codemirror.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/vendor/icons.js"></script>
+    <script defer src="/vendor/codemirror.js"></script>
+    <script defer src="/vendor/javascript.js"></script>
+    <script defer src="/vendor/yaml.js"></script>
+    <script defer src="/vendor/matchbrackets.js"></script>
+    <script defer src="/vendor/searchcursor.js"></script>
+    <script defer src="/vendor/codecs.js"></script>
+    <script defer src="/app.js"></script>
+    <script defer src="/config.js"></script>
+    <script defer src="/switch.js"></script>
+    <script defer src="/vless.js"></script>
+    <script defer src="/studio.js"></script>
+    <script defer src="/feed-codec.js"></script>
+    <script defer src="/latency.js"></script>
+    <script defer src="/subscriptions.js"></script>
+    <script defer src="/balance.js"></script>
+    <script defer src="/xray.js"></script>
+    <link rel="stylesheet" href="/editor.css" />
+    <link rel="stylesheet" href="/studio.css" />
+    <link rel="stylesheet" href="/subscriptions.css" />
+    <link rel="stylesheet" href="/checks.css" />
+    <link rel="stylesheet" href="/switch.css" />
+  </head>
+  <body>
+    <div id="workspace" hidden>
+      <aside id="rail"></aside>
+      <div id="veil" data-action="menu"></div>
+      <div class="shell">
+        <header id="bar"></header>
+        <div id="trialNotice" role="status" hidden><b>Пробный режим</b> Правки и подписки сохраняются только до остановки теста. Управление XKeen отключено.</div>
+        <section id="guard" hidden aria-label="Переключение ядра"></section>
+        <main id="view"></main>
+      </div>
+    </div>
+    <dialog id="modal"></dialog>
+    <div id="notice" role="status" hidden></div>
+    <noscript>Разрешите JavaScript в браузере для работы с панелью.</noscript>
+  </body>
+</html>

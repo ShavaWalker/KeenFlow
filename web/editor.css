@@ -1,0 +1,187 @@
+.edit.card {
+  padding: 0;
+}
+.editBar,
+.foot,
+.listBar,
+#findbar {
+  padding: 15px 20px;
+  flex-wrap: wrap;
+}
+.editBar,
+.listBar {
+  border-bottom: 1px solid var(--line);
+}
+.editBar .actions {
+  gap: 6px;
+}
+.editBar select {
+  padding: 7px 10px;
+  max-width: 65vw;
+}
+.editBar small {
+  margin-left: 7px;
+}
+.foot {
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.note,
+#result {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  font-size: 13px;
+  margin-top: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.note {
+  color: var(--muted);
+}
+#result {
+  padding: 16px;
+  border: 1px solid;
+  border-radius: 10px;
+}
+#findbar {
+  display: flex;
+  gap: 8px;
+}
+.cm-s-keen.CodeMirror {
+  background: var(--card);
+  height: clamp(360px, calc(100vh - 370px), 1050px);
+  font:
+    14px/1.65 Consolas,
+    monospace;
+  color: var(--fg);
+}
+.cm-s-keen .CodeMirror-code,
+.cm-s-keen .CodeMirror-gutter-elt,
+.cm-s-keen .CodeMirror-linenumber {
+  line-height: 1.65;
+}
+.cm-s-keen .CodeMirror-gutters {
+  font-family: Consolas, monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.cm-s-keen .CodeMirror-lines {
+  padding: 12px;
+}
+.cm-s-keen .CodeMirror-gutters {
+  background: var(--bar);
+  border-right: 1px solid var(--line);
+  padding-left: 6px;
+  padding-right: 6px;
+}
+.cm-s-keen .CodeMirror-linenumber {
+  color: var(--faint);
+  min-width: 2.2em;
+  padding: 0 8px 0 4px;
+  text-align: right;
+}
+.cm-s-keen .CodeMirror-cursor {
+  border-left-color: var(--text);
+}
+.cm-s-keen .CodeMirror-selected {
+  background: var(--sel) !important;
+}
+.cm-s-keen .cm-property {
+  color: var(--code-key);
+  font-weight: 600;
+}
+.cm-s-keen .cm-string {
+  color: var(--code-string);
+}
+.cm-s-keen .cm-string.cm-property {
+  color: var(--code-key);
+  font-weight: 600;
+}
+.cm-s-keen .cm-number,
+.cm-s-keen .cm-atom {
+  color: var(--code-number);
+}
+.cm-s-keen .cm-keyword,
+.cm-s-keen .cm-def {
+  color: var(--code-keyword);
+}
+.cm-s-keen .cm-comment {
+  color: var(--faint);
+}
+.cm-s-keen .cm-meta,
+.cm-s-keen .cm-variable-2 {
+  color: color-mix(in srgb, var(--code-keyword) 85%, var(--text));
+}
+.item {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) minmax(85px, 17%) auto;
+  gap: 14px;
+  align-items: center;
+  margin: 0 20px;
+  padding: 15px 0;
+}
+.item + .item {
+  border-top: 1px solid var(--line);
+}
+.clip {
+  min-width: 0;
+}
+.clip b,
+.clip div,
+.tag {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clip div {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.tag {
+  color: var(--blue);
+  font-size: 13px;
+}
+.rowActions {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.copies {
+  margin-top: 16px;
+}
+.item.backup {
+  margin: 0;
+}
+@media (max-width: 700px) {
+  .editBar,
+  .foot,
+  .listBar {
+    padding: 12px;
+  }
+  .item {
+    margin: 0 12px;
+    gap: 10px;
+    grid-template-columns: 32px minmax(0, 1fr) minmax(55px, 20%);
+  }
+  .rowActions {
+    grid-column: 2/-1;
+    justify-self: end;
+  }
+  .listBar {
+    gap: 8px;
+  }
+  .editBar select {
+    font-size: 13px;
+  }
+  .cm-s-keen.CodeMirror {
+    font-size: 13px;
+  }
+  .item.backup {
+    font-size: 13px;
+  }
+}

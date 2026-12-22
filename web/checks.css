@@ -1,0 +1,178 @@
+.pingBar,
+#pingInfo,
+.autoMode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pingBar {
+  justify-content: space-between;
+  margin: 0 24px 16px;
+  flex-wrap: wrap;
+}
+#pingInfo {
+  font-size: 12px;
+  min-width: 0;
+  color: var(--muted);
+  gap: 10px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+#pingInfo b {
+  color: var(--green);
+  font-weight: 550;
+  min-width: 0;
+  max-width: 320px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#pingRun {
+  flex: none;
+}
+.pingResult {
+  padding: 4px 7px;
+  margin-left: -7px;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  background: none;
+  border-color: transparent;
+  white-space: nowrap;
+}
+.pingResult.pingBest {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 11%, transparent);
+}
+#pingSort.link {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+  gap: 5px;
+}
+#pingSort.link[aria-pressed='true'] {
+  color: var(--blue);
+}
+#pingSort.link svg {
+  width: 13px;
+  height: 13px;
+  transform: rotate(90deg);
+}
+#pingSort.link[aria-pressed='true'] svg {
+  transform: none;
+}
+.autoMode {
+  align-items: flex-start;
+  margin: 14px 0 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--green) 7%, transparent);
+  color: var(--green);
+  font-size: 13px;
+  gap: 9px;
+}
+.autoMode small {
+  display: block;
+  color: var(--fg);
+  line-height: 1.55;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.autoMode svg {
+  flex: none;
+}
+.probeParallel {
+  margin: 8px 0;
+  gap: 10px;
+}
+.pasteColumn .between b label {
+  font-size: 13px;
+  cursor: pointer;
+  margin: 0;
+  color: var(--fg);
+}
+.pasteColumn .between button.link {
+  padding: 0;
+  font-size: 12px;
+}
+.nodePreview input.configPick[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  appearance: auto;
+  cursor: pointer;
+}
+@media (max-width: 1130px) {
+  .pingBar {
+    margin: 0 16px 14px;
+  }
+}
+@media (max-width: 760px) {
+  .pingBar {
+    margin: 0 13px 14px;
+    gap: 7px;
+  }
+  .pingBar #pingInfo {
+    font-size: 11px;
+    gap: 5px;
+    flex: 1;
+  }
+  #pingInfo b {
+    max-width: 100%;
+  }
+  #pingRun {
+    font-size: 12px;
+    padding: 8px;
+  }
+}
+@media (max-width: 690px) {
+  .feedRow:not(.feedLabels) {
+    grid-template-columns: 18px minmax(0, 1fr) 104px;
+  }
+  .pingResult {
+    margin: 0 -4px 0 0;
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .feedLabels {
+    grid-template-columns: 18px minmax(0, 1fr) 104px;
+  }
+  .feedLabels span:nth-child(5) {
+    display: block;
+    text-align: right;
+    grid-column: 3;
+  }
+  #pingSort.link {
+    font-size: 11px;
+  }
+  .feedServer .feedFlag {
+    width: 24px;
+    height: 17px;
+  }
+  .feedServer b {
+    font-size: 13px;
+  }
+  #pingInfo b {
+    max-width: 42vw;
+  }
+}
+@media (max-width: 420px) {
+  #pingRun svg {
+    display: none;
+  }
+  #pingRun,
+  .pageHead .actions #directConfigs,
+  .pageHead .actions [data-action='feedNew'] {
+    font-size: 11px;
+    padding: 8px 7px;
+  }
+  .pageHead .actions #directConfigs svg,
+  .pageHead .actions [data-action='feedNew'] svg {
+    display: none;
+  }
+  .feedServer .feedFlag {
+    display: none;
+  }
+}
