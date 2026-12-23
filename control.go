@@ -247,13 +247,21 @@ func (p *panel) control(simulate bool) coreDriver {
 	}
 	d.command = func(action string) error {
 		if !p.demo {
-			_, err := p.run(50, "xkeen", "-"+action)
-			if err != nil {
-				message := "Ошибка команды xkeen -" + action
-				if strings.Contains(err.Error(), "Время ожидания") {
-					message += ". Истекло время ожидания"
+			commands := []string{"-" + action}
+			// XKeen's own UI restarts in two steps. The -start path also
+			// flushes the route cache; the standalone -restart path does not.
+			if action == "restart" {
+				commands = []string{"-stop", "-start"}
+			}
+			for _, command := range commands {
+				_, err := p.run(70, "xkeen", command)
+				if err != nil {
+					message := "Ошибка команды xkeen " + command
+					if strings.Contains(err.Error(), "Время ожидания") {
+						message += ". Истекло время ожидания"
+					}
+					return errors.New(message + ". Проверьте журнал XKeen")
 				}
-				return errors.New(message + ". Проверьте журнал XKeen")
 			}
 			return nil
 		}

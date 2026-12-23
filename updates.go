@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	panelVersion = "1.3.6"
+	panelVersion = "1.3.7"
 	releaseURL   = "https://api.github.com/repos/ShavaWalker/KeenFlow/releases/latest"
 )
 
