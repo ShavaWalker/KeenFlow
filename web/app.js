@@ -82,8 +82,8 @@ function dialog(title, body, ok = '', onOK = null, danger = false) {
   el.onclose = () => {
     if (!el.open) el.replaceChildren()
   }
-  el.innerHTML = `<form id="form"><div class="between"><h2>${esc(title)}</h2>${ib('close', 'x', 'Закрыть')}</div><div class="dialogBody">${body}</div><div id="dError" class="errtext"></div>
- <div class="actions end">${btn('close', '', ok ? 'Отмена' : 'Закрыть')}${ok ? `<button id="submit" class="${danger ? 'red' : 'primary'}">${ok}</button>` : ''}</div></form>`
+  el.innerHTML = `<form id="form"><div class="dialogHead"><h2>${esc(title)}</h2>${ib('close', 'x', 'Закрыть')}</div><div class="dialogBody">${body}<div id="dError" class="errtext"></div></div>
+ <div class="actions end dialogFoot">${btn('close', '', ok ? 'Отмена' : 'Закрыть')}${ok ? `<button id="submit" class="${danger ? 'red' : 'primary'}">${ok}</button>` : ''}</div></form>`
   $('form').onsubmit = async (ev) => {
     ev.preventDefault()
     if (!onOK || locked) return
@@ -151,10 +151,10 @@ function chromeUI() {
   $('rail').innerHTML =
     logo +
     `<nav>${navigation.map(([g, ...items]) => `<div class="group"><div class="groupTitle">${g}</div>${items.map(([id, text, ic]) => `<button class="nav ${page === id ? 'active' : ''}" data-action="go:${id}" title="${text}">${icon(ic, 19)}<span>${text}</span>${state.active === id ? '<i class="dot live"></i>' : ''}</button>`).join('')}</div>`).join('')}</nav>
- <div class="railBottom"><div class="user"><span class="avatar">A</span><div><b>Администратор</b><small>KeenFlow v1.3.9</small></div>${state.demo ? '' : ib('logout', 'log-out', 'Выйти')}</div></div>`
+ <div class="railBottom"><div class="user"><span class="avatar">A</span><div><b>Администратор</b><small>KeenFlow v1.3.10</small></div>${state.demo ? '' : ib('logout', 'log-out', 'Выйти')}</div></div>`
   $('bar').innerHTML =
     `<div class="line">${ib('menu', 'panel-left', 'Меню')}<span class="sep"></span>${icon('router', 19)}<strong>${esc(state.device)}</strong><span class="barUp">${icon('clock-3', 15)}<span id="uptime">${upTime(state.current.Uptime)}</span></span></div>
- <div class="line tools">${topCoreUI()}${state.demo ? '<span class="demo" title="Тестовые данные. Роутер не подключён">' + icon('flask-conical', 14) + 'Демо-режим</span>' : ''}<span id="offline" hidden>Нет связи</span>${ib('refresh', 'refresh-cw', 'Обновить')}${btn('updates', 'bell', '', 'icon ' + (updateState?.components?.some(c => c.available) ? 'hasUpdate' : ''), 'title="Обновления" aria-label="Обновления"')}${ib('theme', dark ? 'sun' : 'moon', 'Сменить тему')}</div>`
+ <div class="line tools"><div class="barCoreArea">${topCoreUI()}${state.demo ? '<span class="demo" title="Тестовые данные. Роутер не подключён">' + icon('flask-conical', 14) + '<span class="demoFull">Демо-режим</span><span class="demoShort">Демо</span></span>' : ''}</div><span id="offline" hidden>Нет связи</span>${ib('refresh', 'refresh-cw', 'Обновить')}${btn('updates', 'bell', '', 'icon ' + (updateState?.components?.some(c => c.available) ? 'hasUpdate' : ''), 'title="Обновления" aria-label="Обновления"')}${ib('theme', dark ? 'sun' : 'moon', 'Сменить тему')}</div>`
 }
 function topCoreUI() {
   const active = ['xray', 'mihomo'].includes(state.active) ? state.active : ''
@@ -164,7 +164,7 @@ function topCoreUI() {
   const serviceButtons = active
     ? ib('service:stop', 'square', 'Остановить ' + names[active], locked) + ib('service:restart', 'rotate-cw', 'Перезапустить ' + names[active], locked)
     : ib('service:start', 'play', 'Запустить XKeen', locked)
-  return `<span class="barStat" title="Загрузка процессора"><b>CPU</b> ${format(state.current.CPU, 0)}%</span><span class="barStat" title="Использование памяти"><b>RAM</b> ${format(state.current.RAM, 0)}%</span><span class="barCore ${active || 'stopped'}"><i class="dot"></i>${active ? names[active] : state.active === 'both' ? 'Оба ядра' : 'Остановлено'}</span>${switchButton}${serviceButtons}`
+  return `<div class="barMetrics"><span class="barStat" title="Загрузка процессора"><b>CPU</b> ${format(state.current.CPU, 0)}%</span><span class="barStat" title="Использование памяти"><b>RAM</b> ${format(state.current.RAM, 0)}%</span><span class="barCore ${active || 'stopped'}"><i class="dot"></i>${active ? names[active] : state.active === 'both' ? 'Оба ядра' : 'Остановлено'}</span></div><div class="barServiceActions">${switchButton}${serviceButtons}</div>`
 }
 function head(title, actions = '', extra = '') {
   return `<div class="pageHead"><div class="line"><h1>${title}</h1>${extra}</div><div class="actions">${actions}</div></div>`
@@ -477,7 +477,7 @@ function settings() {
    ['Интерфейс сети', state.iface],
    ['Xray', '/opt/etc/xray/configs/'],
    ['Mihomo', '/opt/etc/mihomo/config.yaml'],
-   ['Версия KeenFlow', '1.3.9'],
+   ['Версия KeenFlow', '1.3.10'],
  ]
    .map(([k, v]) => `<div class="setting">${k}<b>${esc(v)}</b></div>`)
    .join('')}</section>`
@@ -499,9 +499,12 @@ async function updates() {
   if (!r) return
   const copies = await api('updateBackups')
   const busy = r.job?.busy
-  const rows = r.components.map(c => `<div class="setting"><div><b>${esc(updateNames[c.component])}</b><div class="hint">Установлено ${esc(c.current || '—')} · GitHub ${esc(c.latest || '—')}</div><div class="hint">${esc(c.message || (c.available ? 'Доступно обновление' : ''))}</div></div><div class="rowActions"><a class="externalLink" href="${esc(c.url)}" target="_blank" rel="noreferrer">GitHub</a>${c.canInstall && !busy ? btn('installUpdate:' + c.component, 'download', 'Установить', 'small primary') : ''}</div></div>`).join('')
-  const backups = copies.length ? copies.slice(0, 20).map(b => `<div class="setting"><div><b>${esc(updateNames[b.component])} · ${esc(b.version)}</b><div class="hint">${date(b.created)}</div></div>${!busy && !state.demo && !state.trial ? btn('restoreUpdate:' + b.id + ':' + b.component, 'rotate-ccw', 'Вернуть', 'small') : ''}</div>`).join('') : '<p class="hint">Копий обновлений пока нет.</p>'
-  dialog('Обновления', `<p class="hint">Релизы проверяются автоматически. Перед каждой установкой сохраняются бинарник и конфигурации.</p>${r.job?.message ? `<p class="${r.job.phase === 'done' ? 'success' : 'hint'}">${esc(r.job.message)}</p>` : ''}${rows}<h3>Копии обновлений</h3>${backups}`)
+  const rows = r.components.map(c => `<article class="updateItem">
+    <div class="updateInfo"><strong>${esc(updateNames[c.component])}</strong><div class="hint">Установлено ${esc(c.current || '—')} · GitHub ${esc(c.latest || '—')}</div>
+    <div class="updateMessage ${c.available ? 'available' : ''}">${esc(c.message || (c.available ? 'Доступно обновление' : 'Обновление не требуется'))}</div></div>
+    <div class="updateActions"><a class="updateLink" href="${esc(c.url)}" target="_blank" rel="noreferrer">GitHub ${icon('external-link', 14)}</a>${c.canInstall && !busy ? btn('installUpdate:' + c.component, 'download', 'Установить', 'primary') : ''}</div></article>`).join('')
+  const backups = copies.length ? copies.slice(0, 20).map(b => `<article class="updateItem"><div class="updateInfo"><strong>${esc(updateNames[b.component])} · ${esc(b.version)}</strong><div class="hint">${date(b.created)}</div></div>${!busy && !state.demo && !state.trial ? `<div class="updateActions">${btn('restoreUpdate:' + b.id + ':' + b.component, 'rotate-ccw', 'Вернуть')}</div>` : ''}</article>`).join('') : `<div class="updateEmpty">${icon('database-backup', 20)}<span>Копий обновлений пока нет.</span></div>`
+  dialog('Обновления', `<div class="updatePanel"><p class="hint">Релизы проверяются автоматически. Перед установкой сохраняются бинарник и конфигурации.</p>${r.job?.message ? `<p class="updateMessage">${esc(r.job.message)}</p>` : ''}<div class="updateList">${rows}</div><h3>Копии обновлений</h3><div class="updateList">${backups}</div></div>`)
 }
 function confirmUpdate(component, id, restore = false) {
   const c = updateState?.components?.find(v => v.component === component)
