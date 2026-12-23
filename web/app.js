@@ -103,6 +103,7 @@ function dialog(title, body, ok = '', onOK = null, danger = false) {
   if (!el.open) el.showModal()
 }
 function login() {
+  if (document.body.classList.contains('open')) setMenu(false, false)
   clearFeedSession()
   logged = false
   clearInterval(poll)
@@ -146,15 +147,57 @@ const time = (t, seconds = true) =>
 const date = (t) => new Date(t * 1000).toLocaleDateString('ru-RU') + ' · ' + time(t)
 const upTime = (t) =>
   `${Math.floor(t / 86400)} д ${Math.floor((t % 86400) / 3600)} ч ${Math.floor((t % 3600) / 60)} мин`
+const drawer = matchMedia('(max-width: 1100px)')
+let railKey = '', barKey = ''
+function setMenu(open, restoreFocus = true) {
+  document.body.classList.toggle('open', open)
+  document.querySelector('.shell').inert = open
+  const menu = document.querySelector('#bar [data-action="menu"]')
+  menu?.setAttribute('aria-expanded', String(drawer.matches ? open : !document.body.classList.contains('compact')))
+  if (open) requestAnimationFrame(() => {
+    if (document.body.classList.contains('open')) $('rail').querySelector('.nav.active')?.focus({ preventScroll: true })
+  })
+  else if (restoreFocus) menu?.focus({ preventScroll: true })
+}
+drawer.addEventListener('change', () => {
+  if (document.body.classList.contains('open')) setMenu(false, false)
+  document.body.classList.remove('compact')
+  barKey = ''
+  if (logged) chromeUI()
+})
+document.addEventListener('keydown', (e) => {
+  if (!document.body.classList.contains('open')) return
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    setMenu(false)
+  } else if (e.key === 'Tab') {
+    const buttons = [...$('rail').querySelectorAll('button:not(:disabled)')]
+    if (e.shiftKey && document.activeElement === buttons[0]) {
+      e.preventDefault()
+      buttons.at(-1)?.focus()
+    } else if (!e.shiftKey && document.activeElement === buttons.at(-1)) {
+      e.preventDefault()
+      buttons[0]?.focus()
+    }
+  }
+})
 function chromeUI() {
   $('trialNotice').hidden = !state.trial
-  $('rail').innerHTML =
+  const nextRailKey = JSON.stringify([page, state.active, state.demo])
+  if (railKey !== nextRailKey) $('rail').innerHTML =
     logo +
+    ib('menu', 'x', 'Закрыть меню', 'id="railClose"') +
     `<nav>${navigation.map(([g, ...items]) => `<div class="group"><div class="groupTitle">${g}</div>${items.map(([id, text, ic]) => `<button class="nav ${page === id ? 'active' : ''}" data-action="go:${id}" title="${text}">${icon(ic, 19)}<span>${text}</span>${state.active === id ? '<i class="dot live"></i>' : ''}</button>`).join('')}</div>`).join('')}</nav>
- <div class="railBottom"><div class="user"><span class="avatar">A</span><div><b>Администратор</b><small>KeenFlow v1.3.10</small></div>${state.demo ? '' : ib('logout', 'log-out', 'Выйти')}</div></div>`
-  $('bar').innerHTML =
-    `<div class="line">${ib('menu', 'panel-left', 'Меню')}<span class="sep"></span>${icon('router', 19)}<strong>${esc(state.device)}</strong><span class="barUp">${icon('clock-3', 15)}<span id="uptime">${upTime(state.current.Uptime)}</span></span></div>
+ <div class="railBottom"><div class="user"><span class="avatar">A</span><div><b>Администратор</b><small>KeenFlow v1.3.14</small></div>${state.demo ? '' : ib('logout', 'log-out', 'Выйти')}</div></div>`
+  railKey = nextRailKey
+  const nextBarKey = JSON.stringify([state.device, state.active, state.selected, state.cores, state.demo, state.trial, state.switch?.Busy, dark, updateState?.components?.some(c => c.available), drawer.matches, document.body.classList.contains('compact')])
+  if (barKey !== nextBarKey) $('bar').innerHTML =
+    `<div class="line">${ib('menu', 'panel-left', 'Меню', `aria-controls="rail" aria-expanded="${drawer.matches ? document.body.classList.contains('open') : !document.body.classList.contains('compact')}"`)}<span class="sep"></span>${icon('router', 19)}<strong>${esc(state.device)}</strong><span class="barUp">${icon('clock-3', 15)}<span id="uptime">${upTime(state.current.Uptime)}</span></span></div>
  <div class="line tools"><div class="barCoreArea">${topCoreUI()}${state.demo ? '<span class="demo" title="Тестовые данные. Роутер не подключён">' + icon('flask-conical', 14) + '<span class="demoFull">Демо-режим</span><span class="demoShort">Демо</span></span>' : ''}</div><span id="offline" hidden>Нет связи</span>${ib('refresh', 'refresh-cw', 'Обновить')}${btn('updates', 'bell', '', 'icon ' + (updateState?.components?.some(c => c.available) ? 'hasUpdate' : ''), 'title="Обновления" aria-label="Обновления"')}${ib('theme', dark ? 'sun' : 'moon', 'Сменить тему')}</div>`
+  barKey = nextBarKey
+  $('barCPU').textContent = format(state.current.CPU, 0) + '%'
+  $('barRAM').textContent = format(state.current.RAM, 0) + '%'
+  $('uptime').textContent = upTime(state.current.Uptime)
 }
 function topCoreUI() {
   const active = ['xray', 'mihomo'].includes(state.active) ? state.active : ''
@@ -164,7 +207,7 @@ function topCoreUI() {
   const serviceButtons = active
     ? ib('service:stop', 'square', 'Остановить ' + names[active], locked) + ib('service:restart', 'rotate-cw', 'Перезапустить ' + names[active], locked)
     : ib('service:start', 'play', 'Запустить XKeen', locked)
-  return `<div class="barMetrics"><span class="barStat" title="Загрузка процессора"><b>CPU</b> ${format(state.current.CPU, 0)}%</span><span class="barStat" title="Использование памяти"><b>RAM</b> ${format(state.current.RAM, 0)}%</span><span class="barCore ${active || 'stopped'}"><i class="dot"></i>${active ? names[active] : state.active === 'both' ? 'Оба ядра' : 'Остановлено'}</span></div><div class="barServiceActions">${switchButton}${serviceButtons}</div>`
+  return `<div class="barMetrics"><span class="barStat" title="Загрузка процессора"><b>CPU</b> <span id="barCPU"></span></span><span class="barStat" title="Использование памяти"><b>RAM</b> <span id="barRAM"></span></span><span class="barCore ${active || 'stopped'}"><i class="dot"></i>${active ? names[active] : state.active === 'both' ? 'Оба ядра' : 'Остановлено'}</span></div><div class="barServiceActions">${switchButton}${serviceButtons}</div>`
 }
 function head(title, actions = '', extra = '') {
   return `<div class="pageHead"><div class="line"><h1>${title}</h1>${extra}</div><div class="actions">${actions}</div></div>`
@@ -464,7 +507,7 @@ function settings() {
   const s = state.current
   return (
     head('Настройки') +
-    `${state.demo || state.trial ? '' : `<section class="card prefs"><h2>Безопасность</h2><p class="hint">Пароль администратора хранится на роутере только в виде SHA-256-хэша.</p><div class="prefsActions">${btn('changePassword', 'key-round', 'Изменить пароль', 'primary')}</div></section>`}` +
+    `${state.demo || state.trial ? '' : `<section class="card prefs"><h2>Безопасность</h2><p class="hint">Пароль администратора хранится на роутере только в виде SHA-256-хэша. Сессия входа действует 30 дней на этом устройстве.</p><div class="prefsActions">${btn('changePassword', 'key-round', 'Изменить пароль', 'primary')}</div></section>`}` +
     `<section class="card prefs"><h2>Интерфейс</h2>
  <div class="setting">Тема панели${btn('theme', dark ? 'moon' : 'sun', dark ? 'Тёмная' : 'Светлая')}</div>
  <div class="setting">Обновлять данные<select id="interval" aria-label="Интервал">${[3, 5, 10, 30].map((i) => `<option ${i === interval ? 'selected' : ''} value="${i}">Каждые ${i} с</option>`).join('')}</select></div>
@@ -477,7 +520,7 @@ function settings() {
    ['Интерфейс сети', state.iface],
    ['Xray', '/opt/etc/xray/configs/'],
    ['Mihomo', '/opt/etc/mihomo/config.yaml'],
-   ['Версия KeenFlow', '1.3.10'],
+   ['Версия KeenFlow', '1.3.14'],
  ]
    .map(([k, v]) => `<div class="setting">${k}<b>${esc(v)}</b></div>`)
    .join('')}</section>`
@@ -605,11 +648,13 @@ async function go(to) {
   const changeSource = canSwitchSource(to)
   if (!changeSource && !canLeave()) return
   if (!pages[to]) to = 'overview'
-  document.body.classList.remove('open')
+  const wasOpen = document.body.classList.contains('open')
+  if (wasOpen) setMenu(false, false)
   if (location.hash !== '#' + to) history.pushState(null, '', '#' + to)
   window.scrollTo(0, 0)
   if (changeSource) await switchSource(to)
   else await render(to)
+  if (wasOpen) $('view').focus({ preventScroll: true })
 }
 async function refresh(force = false) {
   if (refreshing || !logged) return
@@ -692,7 +737,12 @@ document.addEventListener('click', async (ev) => {
         $('modal').close()
         break
       case 'menu':
-        document.body.classList.toggle(matchMedia('(max-width: 900px)').matches ? 'open' : 'compact')
+        if (drawer.matches) setMenu(!document.body.classList.contains('open'))
+        else {
+          document.body.classList.toggle('compact')
+          chromeUI()
+          document.querySelector('#bar [data-action="menu"]')?.focus({ preventScroll: true })
+        }
         setTimeout(drawGraph, 100)
         break
       case 'go':
@@ -740,6 +790,9 @@ document.addEventListener('click', async (ev) => {
       case 'showDiff':
         showDiff()
         break
+      case 'assemble':
+        await openAssembler()
+        break
       case 'changePassword':
         changePassword()
         break
@@ -782,6 +835,7 @@ document.addEventListener('click', async (ev) => {
 })
 window.addEventListener('popstate', () => {
   if (!logged) return
+  if (document.body.classList.contains('open')) setMenu(false, false)
   const next = location.hash.slice(1)
   if (canSwitchSource(next)) switchSource(next)
   else if (canLeave()) render(Object.hasOwn(pages, next) ? next : 'overview')

@@ -76,7 +76,7 @@ button svg, .updateLink svg {
   padding: 9px 36px 9px 13px;
   background-color: var(--raised);
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: calc(100% - 17px) 17px, calc(100% - 12px) 17px;
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
   background-size: 5px 5px;
   background-repeat: no-repeat;
   border: 1px solid var(--stroke);
@@ -92,6 +92,9 @@ button svg, .updateLink svg {
     appearance: base-select;
   }
   :root select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
     background-image: none;
     gap: 10px;
     padding-right: 14px;
@@ -101,6 +104,8 @@ button svg, .updateLink svg {
     content: '';
     width: 8px;
     height: 8px;
+    flex: 0 0 8px;
+    align-self: center;
     margin-inline-start: auto;
     border-right: 1.7px solid currentColor;
     border-bottom: 1.7px solid currentColor;
@@ -152,6 +157,9 @@ dialog {
   max-height: calc(100dvh - 32px);
   padding: 0;
   border-radius: var(--panel-radius);
+}
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 dialog:has(.wideForm) {
   width: min(880px, calc(100vw - 32px));

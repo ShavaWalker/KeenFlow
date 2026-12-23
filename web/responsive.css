@@ -1,0 +1,363 @@
+:root {
+  --pad: clamp(18px, 2.2vw, 48px);
+  --gap: clamp(14px, 1.4vw, 24px);
+}
+
+.shell,
+#view,
+#view > *,
+.line,
+.between,
+.actions,
+.engineText {
+  min-width: 0;
+}
+
+#view {
+  width: 100%;
+  max-width: 1920px;
+  container: workspace / inline-size;
+}
+
+#bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  gap: 12px;
+}
+
+#bar .line:first-child {
+  flex: 1 1 auto;
+  overflow: visible;
+}
+
+#bar .line:first-child strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#bar .tools,
+#bar .barCoreArea,
+#bar .barMetrics,
+#bar .barServiceActions {
+  flex: 0 0 auto;
+}
+
+#bar .barStat {
+  display: inline-flex;
+}
+
+#veil {
+  display: none;
+}
+
+#railClose {
+  display: none;
+}
+
+#view:focus {
+  outline: none;
+}
+
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.metric .spark {
+  flex: 0 1 36%;
+}
+
+.engine > .icon,
+.engine > button.small,
+.engine > .coreLogo {
+  flex: 0 0 auto;
+}
+
+.engineText {
+  flex: 1 1 75px;
+  min-width: 75px;
+}
+
+.grid {
+  grid-template-columns: minmax(0, 1.9fr) minmax(310px, 1fr);
+  align-items: stretch;
+}
+
+.graph #chart {
+  min-height: clamp(200px, 22vw, 340px);
+}
+
+.pageHead .line,
+.between,
+.filter {
+  flex-wrap: wrap;
+}
+
+.pageHead > .actions {
+  justify-content: flex-end;
+}
+
+.xrLayout,
+.importSplit {
+  min-width: 0;
+}
+
+.xrMain .CodeMirror,
+.cm-s-keen.CodeMirror {
+  height: clamp(320px, 58dvh, 1050px);
+}
+
+.xrMain {
+  top: 84px;
+}
+
+dialog {
+  max-width: calc(100vw - 32px);
+}
+
+@container workspace (max-width: 860px) {
+  .grid,
+  .xrLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .xrMain {
+    position: static;
+  }
+
+  .xrTools,
+  .engines {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .engines > .between,
+  .engines > .stats {
+    grid-column: 1 / -1;
+  }
+}
+
+@container workspace (max-width: 850px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .feedRow {
+    grid-template-columns: 18px minmax(0, 1fr) 92px 85px 89px 108px;
+    gap: 9px;
+  }
+
+  .feedRow > .feedPresence,
+  .feedLabels > span:nth-child(6) {
+    display: none;
+  }
+}
+
+@container workspace (max-width: 700px) {
+  .xrTools,
+  .engines,
+  .importSplit,
+  .splitForm,
+  .balanceHead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pageHead > .actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .feedLabels {
+    grid-template-columns: 18px minmax(0, 1fr) 104px;
+  }
+
+  .feedLabels > span:nth-child(n + 3) {
+    display: none;
+  }
+
+  .feedLabels > span:nth-child(5) {
+    display: block;
+    grid-column: 3;
+    text-align: right;
+  }
+
+  .feedRow:not(.feedLabels) {
+    grid-template-columns: 18px minmax(0, 1fr) 104px;
+    grid-template-rows: auto auto;
+    gap: 6px 9px;
+  }
+
+  .feedRow:not(.feedLabels) input,
+  .feedRow:not(.feedLabels) .feedServer {
+    grid-row: 1;
+  }
+
+  .feedRow:not(.feedLabels) .feedServer,
+  .feedRow:not(.feedLabels) > div:nth-child(3),
+  .feedRow:not(.feedLabels) .transport {
+    grid-column: 2;
+  }
+
+  .feedRow:not(.feedLabels) .pingCell,
+  .feedRow:not(.feedLabels) .feedControls {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .feedRow:not(.feedLabels) .pingCell {
+    grid-row: 1;
+  }
+
+  .feedRow:not(.feedLabels) .feedControls,
+  .feedRow:not(.feedLabels) > div:nth-child(3),
+  .feedRow:not(.feedLabels) .transport {
+    grid-row: 2;
+  }
+
+  .feedRow:not(.feedLabels) .transport {
+    align-self: end;
+    margin-top: 24px;
+  }
+}
+
+@container workspace (max-width: 440px) {
+  .metric {
+    padding: 11px;
+  }
+
+  .metricNo {
+    font-size: 20px;
+  }
+
+  .metric .spark {
+    flex-basis: 27%;
+    height: 24px;
+  }
+
+  .pageHead > .actions > button {
+    flex: 1 1 auto;
+  }
+
+  .graph .between,
+  .events .between {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 1100px) {
+  :root {
+    --rail: 0px;
+    --pad: clamp(12px, 2.5vw, 24px);
+  }
+
+  #rail {
+    width: min(280px, calc(100vw - 48px));
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform 0.18s ease;
+  }
+
+  body.open {
+    overflow: hidden;
+  }
+
+  body.open #rail {
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  #railClose {
+    display: inline-flex;
+    position: absolute;
+    top: 22px;
+    right: 12px;
+  }
+
+  body.open #veil {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+  }
+
+  .compact #rail span,
+  .compact .user div,
+  .compact .groupTitle,
+  .compact .nav i {
+    display: revert;
+  }
+
+  .compact .nav {
+    justify-content: flex-start;
+  }
+
+  .compact .brand {
+    font-size: 23px;
+    padding: 0 24px;
+  }
+}
+
+@media (max-width: 850px) {
+  #bar {
+    gap: 6px;
+    padding: 7px var(--pad);
+  }
+
+  #bar .line:first-child {
+    grid-column: 1;
+  }
+
+  #bar .barCoreArea {
+    width: 100%;
+  }
+
+  #bar .barMetrics .barCore {
+    display: inline-flex;
+  }
+
+  main {
+    padding-top: 20px;
+  }
+
+  .card:not(.metric, .events, .subCard, .edit, .xrBox) {
+    padding: 16px;
+  }
+
+  dialog {
+    max-width: calc(100vw - 20px);
+  }
+}
+
+@media (max-width: 480px) {
+  #bar .barCoreArea {
+    justify-content: space-between;
+  }
+
+  #bar .barMetrics {
+    gap: 7px;
+  }
+
+  #bar .barServiceActions .icon {
+    width: 30px;
+    height: 32px;
+  }
+
+  .dialogHead,
+  .dialogBody,
+  dialog .dialogFoot {
+    padding-inline: 14px;
+  }
+
+  .dialogFoot > button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #rail {
+    transition: none;
+  }
+}

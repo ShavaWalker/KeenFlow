@@ -20,6 +20,7 @@
     <script defer src="/vless.js"></script>
     <script defer src="/studio.js"></script>
     <script defer src="/feed-codec.js"></script>
+    <script defer src="/assembler.js"></script>
     <script defer src="/latency.js"></script>
     <script defer src="/subscriptions.js"></script>
     <script defer src="/balance.js"></script>
@@ -30,16 +31,17 @@
     <link rel="stylesheet" href="/checks.css" />
     <link rel="stylesheet" href="/switch.css" />
     <link rel="stylesheet" href="/controls.css" />
+    <link rel="stylesheet" href="/responsive.css" />
   </head>
   <body>
     <div id="workspace" hidden>
-      <aside id="rail"></aside>
-      <div id="veil" data-action="menu"></div>
+      <aside id="rail" aria-label="Разделы панели"></aside>
+      <div id="veil" data-action="menu" aria-hidden="true"></div>
       <div class="shell">
         <header id="bar"></header>
         <div id="trialNotice" role="status" hidden><b>Пробный режим</b> Правки и подписки сохраняются только до остановки теста. Управление XKeen отключено.</div>
         <section id="guard" hidden aria-label="Переключение ядра"></section>
-        <main id="view"></main>
+        <main id="view" tabindex="-1"></main>
       </div>
     </div>
     <dialog id="modal"></dialog>

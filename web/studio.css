@@ -35,7 +35,7 @@
 .pasteBox textarea {
   width: 100%;
   height: 130px;
-  padding: 13px 41px 14px 14px;
+  padding: 13px 14px;
   resize: vertical;
   display: block;
   min-height: 100px;
@@ -46,11 +46,6 @@
 .wideForm input::placeholder {
   color: var(--faint);
   -webkit-text-security: none;
-}
-.pasteBox .icon {
-  position: absolute;
-  top: 7px;
-  right: 6px;
 }
 .pasteColumn > .between {
   margin-top: 5px;
@@ -506,5 +501,67 @@ label.checkRow {
   }
   .pageHead .line .seg {
     flex-shrink: 0;
+  }
+}
+
+.assemblyGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 16px 0;
+}
+.assemblyGrid > section,
+.assemblyRouting {
+  min-width: 0;
+}
+.assemblyParts {
+  max-height: 290px;
+}
+.assemblySource > b {
+  display: block;
+  padding: 9px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  background: var(--bar);
+}
+.assemblySource > small {
+  display: block;
+  padding: 8px 12px;
+}
+.assemblyRouting,
+.assembly > section:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.assemblyPreview {
+  min-width: 0;
+  margin: 10px 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: var(--control-radius, 9px);
+}
+.assemblyPreview .cm-s-keen.CodeMirror {
+  width: 100%;
+  height: clamp(240px, 42dvh, 560px);
+  font-size: 13px;
+}
+.assemblyPreview.expanded .cm-s-keen.CodeMirror {
+  height: clamp(320px, 68dvh, 900px);
+}
+#assemblyStatus {
+  margin-top: 6px;
+}
+.assembly .checkRow {
+  min-width: 0;
+}
+.assembly .checkGroup:empty {
+  display: none;
+}
+@media (max-width: 680px) {
+  .assemblyGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 }

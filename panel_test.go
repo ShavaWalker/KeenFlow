@@ -112,7 +112,7 @@ func TestFileAndService(t *testing.T) {
 	}
 }
 func TestLoginLogout(t *testing.T) {
-	p := &panel{password: sum([]byte("test-password")), sessions: map[string]time.Time{}}
+	p := &panel{data: t.TempDir(), password: sum([]byte("test-password")), sessions: map[string]time.Time{}}
 	h := p.handler("https", "192.168.1.1", "8787")
 	const base = "https://192.168.1.1:8787"
 	var cookie *http.Cookie

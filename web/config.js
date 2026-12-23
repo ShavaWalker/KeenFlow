@@ -98,6 +98,7 @@ function toolbar() {
   return head(
     pages[page] + (isList() ? '' : ' · ' + (core === 'xray' ? 'JSON' : 'YAML')),
     (page === 'mihomo' ? btn('mihomoLive', 'activity', 'Живые подключения', 'small') : '') +
+      (['xray', 'mihomo'].includes(page) ? btn('assemble', 'layers', 'Генератор конфига', 'small') : '') +
       (!isList() ? btn('showDiff', 'replace', 'Сравнить', 'small') : '') +
       (page === 'subscriptions'
       ? btn('go:nodes', 'file-code-2', 'Обычные конфиги', '', 'id="directConfigs"') +
@@ -126,7 +127,7 @@ async function configView(token) {
           pages[page],
           isList()
             ? btn('core:' + (core === 'xray' ? 'mihomo' : 'xray'), 'arrow-left-right', 'Сменить ядро')
-            : '',
+            : ['xray', 'mihomo'].includes(page) ? btn('assemble', 'layers', 'Генератор конфига') : '',
           isList() ? coreTabs() : '',
         ) +
         `<div class="card">${empty('Нет файлов ' + names[core], 'Проверьте каталог ' + dirPath(core))}</div>`

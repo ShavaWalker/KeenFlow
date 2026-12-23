@@ -62,6 +62,7 @@ type request struct {
 	Password, NewPassword, Action, Core, File, Text, Revision, ID, Source string
 	Level                                                                 string
 	Pair                                                                  *linkedFile
+	sessionKey                                                            string
 }
 type obj = map[string]any
 
@@ -158,6 +159,9 @@ func main() {
 			return
 		}
 		p.password = string(b)
+		if e := p.loadSessions(); e != nil {
+			log.Printf("Не удалось восстановить сессии: %v", e)
+		}
 	}
 	p.identify()
 	p.add("info", "KeenFlow", "Панель запущена")
@@ -262,6 +266,11 @@ func (p *panel) handler(scheme, host, port string) http.Handler {
 				send(401, obj{"error": "Требуется вход"})
 				return
 			}
+			if op == "changePassword" {
+				if c, err := r.Cookie(p.sessionCookieName()); err == nil {
+					q.sessionKey = sum([]byte(c.Value))
+				}
+			}
 		}
 		if op == "applyXrayConnection" {
 			// Allow the restart and its possible rollback to finish before responding.
@@ -278,50 +287,6 @@ func (p *panel) handler(scheme, host, port string) http.Handler {
 		send(200, v)
 	})
 }
-func (p *panel) authorize(w http.ResponseWriter, r *http.Request, op, pwd string) bool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	now := time.Now()
-	for k, end := range p.sessions {
-		if end.Before(now) {
-			delete(p.sessions, k)
-		}
-	}
-	cookie := &http.Cookie{Name: "keenflow_admin", Path: "/api/", HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode}
-	if p.trial {
-		cookie.Name = "keenflow_trial"
-	}
-	if op == "login" {
-		if now.Sub(p.lastAttempt) < time.Second {
-			return false
-		}
-		p.lastAttempt = now
-		if subtle.ConstantTimeCompare([]byte(sum([]byte(pwd))), []byte(p.password)) != 1 {
-			return false
-		}
-		if len(p.sessions) >= 16 {
-			p.sessions = map[string]time.Time{}
-		}
-		cookie.Value = random(32)
-		p.sessions[cookie.Value] = now.Add(8 * time.Hour)
-		http.SetCookie(w, cookie)
-		return true
-	}
-	c, e := r.Cookie(cookie.Name)
-	if e != nil {
-		return false
-	}
-	if _, ok := p.sessions[c.Value]; !ok {
-		return false
-	}
-	if op == "logout" {
-		delete(p.sessions, c.Value)
-		cookie.MaxAge = -1
-		http.SetCookie(w, cookie)
-	}
-	return true
-}
-
 func (p *panel) api(op string, q request) (any, error) {
 	if p.trial && !trialAction(op) {
 		return nil, errTrial
@@ -355,6 +320,13 @@ func (p *panel) api(op string, q request) (any, error) {
 		if len([]byte(q.NewPassword)) < 8 || len([]byte(q.NewPassword)) > 256 {
 			return nil, errors.New("Новый пароль должен содержать от 8 до 256 символов")
 		}
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		if q.sessionKey != "" {
+			if _, ok := p.sessions[q.sessionKey]; !ok {
+				return nil, errors.New("Сессия завершена. Войдите снова")
+			}
+		}
 		if subtle.ConstantTimeCompare([]byte(sum([]byte(q.NewPassword))), []byte(p.password)) == 1 {
 			return nil, errors.New("Новый пароль должен отличаться от текущего")
 		}
@@ -362,6 +334,14 @@ func (p *panel) api(op string, q request) (any, error) {
 			return nil, fmt.Errorf("Не удалось сохранить пароль: %w", err)
 		}
 		p.password = sum([]byte(q.NewPassword))
+		current := p.sessions[q.sessionKey]
+		p.sessions = map[string]time.Time{}
+		if !current.IsZero() {
+			p.sessions[q.sessionKey] = current
+		}
+		if err := p.saveSessionsLocked(p.sessions); err != nil {
+			log.Printf("Не удалось сохранить новые сессии: %v", err)
+		}
 		return obj{"message": "Пароль изменён"}, nil
 	case "status":
 		return p.status(q.Source), nil

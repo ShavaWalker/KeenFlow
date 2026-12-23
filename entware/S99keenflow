@@ -8,9 +8,10 @@ log=/opt/var/log/keenflow.log
 pidfile=/opt/var/run/keenflow.pid
 panel_pids() {
  addr=$(cat "$data/listen" 2>/dev/null) || return 0
+ target=$(readlink -f "$bin" 2>/dev/null) || return 0
  for proc in /proc/[0-9]*; do
-  [ -r "$proc/comm" ] || continue
-  [ "$(cat "$proc/comm" 2>/dev/null)" = "keenflow" ] || continue
+  exe=$(readlink "$proc/exe" 2>/dev/null) || continue
+  case "$exe" in "$target"|"$target (deleted)") ;; *) continue;; esac
   cmd=$(tr '\000' ' ' < "$proc/cmdline" 2>/dev/null)
   case "$cmd" in
    *"$addr"*) echo "${proc##*/}" ;;

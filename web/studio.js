@@ -39,8 +39,8 @@ function mountStudio() {
  <div class="between"><div class="line"><span class="tint blue">${icon('link')}</span><h2>Обычные конфиги</h2></div>
  <div class="actions">${btn('feedShortcut', 'cloud-download', 'Подписки', 'small')}${btn('generator', 'sliders-horizontal', 'Генератор', 'small')}${btn('balance', 'split', 'Балансировщик', 'small')}</div></div>
  <div class="importSplit">
- <div class="pasteColumn"><div class="between"><b><label for="links">Ссылка, JSON или YAML</label></b>${btn('directUpload', 'upload', 'Из файла', 'link')}</div><input hidden type="file" id="directFile" accept=".txt,.json,.jsonc,.yaml,.yml,.conf,.list">
- <div class="pasteBox"><textarea id="links" class="conceal" rows="4" spellcheck="false" autocorrect="off" autocomplete="off" placeholder="vmess://…&#10;vless://…&#10;trojan://…&#10;ss://…"></textarea>${ib('showLinks', 'eye', 'Показать или скрыть ссылки')}</div>
+ <div class="pasteColumn"><div class="between"><b><label for="links">Ссылка, JSON или YAML</label></b><div class="actions">${btn('directUpload', 'upload', 'Из файла', 'link')}${ib('showLinks', 'eye', 'Показать или скрыть ссылки')}</div></div><input hidden type="file" id="directFile" accept=".txt,.json,.jsonc,.yaml,.yml,.conf,.list">
+ <div class="pasteBox"><textarea id="links" class="conceal" rows="4" spellcheck="false" autocorrect="off" autocomplete="off" placeholder="vmess://…&#10;vless://…&#10;trojan://…&#10;ss://…"></textarea></div>
  <div class="between"><small>Ссылки по одной на строку</small><div class="actions">${state.demo ? btn('sample', '', 'Вставить пример', 'link') : ''}${ib('clearLinks', 'trash-2', 'Очистить')}</div></div></div>
  <div class="parseColumn"><div class="between"><b>Предпросмотр</b><span id="linkCount" class="muted"></span></div>
  <div id="parsed"></div><div class="between importFoot"><small id="importHint"></small>${btn('import', 'plus', 'Добавить в пул', 'primary', 'id="import" disabled')}</div></div></div></section>
