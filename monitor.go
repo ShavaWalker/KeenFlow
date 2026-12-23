@@ -363,14 +363,32 @@ func (p *panel) service(action string) (any, error) {
 	if action == "stop" {
 		target = ""
 	}
+	previous := active
 	signature := ""
 	if target == "xray" {
 		signature = p.xraySignature()
 	}
+	commanded := false
+	if action != "stop" {
+		commanded = true
+	}
 	if err = driver.command(action); err == nil {
 		err = driver.stable(target)
+		if err == nil && target != "" && driver.ready != nil {
+			err = driver.ready(target)
+		}
 	}
 	if err != nil {
+		if commanded {
+			// xkeen -restart clears the hook before starting the process. Try a
+			// validated alternative so a failed restart does not leave clients
+			// without internet access.
+			if recovered, recoveryErr := p.recoverCore(driver, target, previous); recoveryErr == nil {
+				message := fmt.Sprintf("%s. Автоматически восстановлено ядро %s", err, coreName(recovered))
+				p.add("error", "XKeen", message)
+				return nil, errors.New(message)
+			}
+		}
 		p.add("error", "XKeen", err.Error())
 		return nil, err
 	}

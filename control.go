@@ -1,8 +1,12 @@
 package main
 
 import (
+	"bytes"
+	"crypto/tls"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -126,6 +130,83 @@ func (p *panel) validateCore(target string, incoming bool) error {
 	return nil
 }
 
+// XKeen removes its transparent-proxy firewall hook before starting a core.
+// A live process alone is therefore not enough to call a restart successful:
+// clients can still lose all traffic when the hook was not rebuilt.
+func (p *panel) coreReady(target string) error {
+	if target == "" {
+		return errors.New("Ядро не выбрано")
+	}
+	if p.running() != target {
+		return errors.New("Процесс " + coreName(target) + " не запущен")
+	}
+	if target != "mihomo" || p.demo || p.trial {
+		return nil
+	}
+	path, err := p.filePath("mihomo", "config.yaml")
+	if err != nil {
+		return err
+	}
+	b, err := readFile(path)
+	if err != nil {
+		return err
+	}
+	// Non-transparent Mihomo profiles are valid for explicit proxy use and do
+	// not require an XKeen firewall hook.
+	if !transparentMihomo(b) {
+		return nil
+	}
+	hook := filepath.Join(p.base, "etc/ndm/netfilter.d/proxy.sh")
+	rules, err := os.ReadFile(hook)
+	if err != nil || len(bytes.TrimSpace(rules)) == 0 {
+		return errors.New("XKeen не восстановил правила прозрачного прокси")
+	}
+	if !bytes.Contains(rules, []byte(`name_client="mihomo"`)) {
+		return errors.New("Правила XKeen всё ещё относятся к другому ядру")
+	}
+	return mihomoTrafficReady(b)
+}
+
+// A successful process start does not prove that the selected Mihomo proxy
+// can actually reach the Internet. When the profile exposes an HTTP proxy,
+// perform one short request through it before declaring a restart successful.
+// Profiles without an explicit HTTP port are left untouched.
+func mihomoTrafficReady(raw []byte) error {
+	var conf map[string]any
+	if yaml.Unmarshal(raw, &conf) != nil {
+		return nil
+	}
+	port := 0
+	for _, key := range []string{"mixed-port", "port"} {
+		if n, e := strconv.Atoi(fmt.Sprint(conf[key])); e == nil && n > 0 && n <= 65535 {
+			port = n
+			break
+		}
+	}
+	if port == 0 || (conf["proxies"] == nil && conf["proxy-providers"] == nil) {
+		return nil
+	}
+	proxy, _ := url.Parse("http://127.0.0.1:" + strconv.Itoa(port))
+	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{
+		Proxy:             http.ProxyURL(proxy),
+		TLSClientConfig:   &tls.Config{MinVersion: tls.VersionTLS12},
+		DisableKeepAlives: true,
+	}}
+	request, err := http.NewRequest(http.MethodGet, "https://cp.cloudflare.com/generate_204", nil)
+	if err != nil {
+		return err
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		return errors.New("через локальный прокси нет ответа: " + err.Error())
+	}
+	defer response.Body.Close()
+	if response.StatusCode < 200 || response.StatusCode >= 400 {
+		return fmt.Errorf("локальный прокси вернул HTTP %d", response.StatusCode)
+	}
+	return nil
+}
+
 func (p *panel) diagnose() obj {
 	selected, e := p.configuredCore()
 	status := "Настроен " + coreName(selected)
@@ -151,12 +232,13 @@ type coreDriver struct {
 	active                      func() string
 	selected                    func() (string, error)
 	validate                    func(string, bool) error
+	ready                       func(string) error
 	command                     func(string) error
 	settle, timeLimit, interval time.Duration
 }
 
 func (p *panel) control(simulate bool) coreDriver {
-	d := coreDriver{p.running, p.configuredCore, p.validateCore, nil, 4 * time.Second, 16 * time.Second, 500 * time.Millisecond}
+	d := coreDriver{p.running, p.configuredCore, p.validateCore, p.coreReady, nil, 4 * time.Second, 16 * time.Second, 500 * time.Millisecond}
 	fail := simulate && p.demo
 	if p.demo {
 		d.settle = 350 * time.Millisecond
@@ -252,5 +334,45 @@ func (d coreDriver) activate(target string) error {
 	} else if actual != target {
 		return errors.New("Остался другой процесс. Параллельный запуск отменён")
 	}
-	return d.stable(target)
+	if e = d.stable(target); e != nil {
+		return e
+	}
+	if d.ready != nil {
+		return d.ready(target)
+	}
+	return nil
+}
+
+// If a restart leaves the selected core without a working process or without
+// its transparent-proxy hook, prefer a known installed core over a dead
+// router. The failed core is never considered recovered silently.
+func (p *panel) recoverCore(d coreDriver, failed, previous string) (string, error) {
+	candidates := []string{}
+	if previous != "" && previous != failed {
+		candidates = append(candidates, previous)
+	}
+	for _, candidate := range []string{"xray", "mihomo"} {
+		if candidate != failed && candidate != previous {
+			candidates = append(candidates, candidate)
+		}
+	}
+	var last error
+	for _, candidate := range candidates {
+		if p.cores[candidate] == "" {
+			continue
+		}
+		if err := d.validate(candidate, true); err != nil {
+			last = err
+			continue
+		}
+		if err := d.activate(candidate); err != nil {
+			last = err
+			continue
+		}
+		return candidate, nil
+	}
+	if last == nil {
+		last = errors.New("нет другого проверенного ядра для возврата")
+	}
+	return "", last
 }
