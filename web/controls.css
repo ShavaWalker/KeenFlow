@@ -233,6 +233,11 @@ dialog .dialogFoot, dialog:has(.wideForm) form > .dialogFoot {
   font-size: 13px;
   margin-bottom: 16px;
 }
+.updatePanel > .between {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 16px;
+}
 .updateList {
   display: grid;
   gap: 10px;

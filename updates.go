@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const panelVersion = "1.3.14"
+const panelVersion = "1.3.15"
 
 var updateRepos = map[string]string{"panel": "ShavaWalker/KeenFlow", "xray": "XTLS/Xray-core", "mihomo": "MetaCubeX/mihomo"}
 var releaseVersion = regexp.MustCompile(`^v?([0-9]+)\.([0-9]+)\.([0-9]+)(?:[-+][0-9A-Za-z.-]+)?$`)
@@ -42,6 +42,7 @@ type updateCacheEntry struct {
 type updateCache struct {
 	mu      sync.Mutex
 	entries map[string]updateCacheEntry
+	forced  map[string]time.Time
 }
 type componentUpdate struct {
 	Component  string `json:"component"`
@@ -137,6 +138,7 @@ func fetchRelease(ctx context.Context, repo string) (githubRelease, error) {
 		return r, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("Cache-Control", "no-cache")
 	req.Header.Set("User-Agent", "KeenFlow/"+panelVersion)
 	resp, err := updateHTTPClient(8 * time.Second).Do(req)
 	if err != nil {
@@ -158,6 +160,21 @@ func fetchRelease(ctx context.Context, repo string) (githubRelease, error) {
 	return r, nil
 }
 func (p *panel) releaseFor(component string) (githubRelease, error) {
+	return p.releaseForCheck(component, false)
+}
+
+func useReleaseCache(c updateCacheEntry, lastForced, now time.Time, force bool) bool {
+	if force {
+		return !lastForced.IsZero() && now.Sub(lastForced) < 30*time.Second
+	}
+	ttl := 15 * time.Minute
+	if c.err != nil {
+		ttl = time.Minute
+	}
+	return now.Sub(c.at) < ttl
+}
+
+func (p *panel) releaseForCheck(component string, force bool) (githubRelease, error) {
 	repo, ok := updateRepos[component]
 	if !ok {
 		return githubRelease{}, errors.New("Неизвестный компонент")
@@ -166,15 +183,16 @@ func (p *panel) releaseFor(component string) (githubRelease, error) {
 	if p.updates.entries == nil {
 		p.updates.entries = map[string]updateCacheEntry{}
 	}
-	if c, ok := p.updates.entries[component]; ok {
-		ttl := 15 * time.Minute
-		if c.err != nil {
-			ttl = time.Minute
-		}
-		if time.Since(c.at) < ttl {
-			p.updates.mu.Unlock()
-			return c.release, c.err
-		}
+	if p.updates.forced == nil {
+		p.updates.forced = map[string]time.Time{}
+	}
+	now := time.Now()
+	if c, ok := p.updates.entries[component]; ok && useReleaseCache(c, p.updates.forced[component], now, force) {
+		p.updates.mu.Unlock()
+		return c.release, c.err
+	}
+	if force {
+		p.updates.forced[component] = now
 	}
 	p.updates.mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 9*time.Second)
@@ -193,7 +211,7 @@ func (p *panel) installedVersion(component string) string {
 	defer p.mu.Unlock()
 	return p.cores[component]
 }
-func (p *panel) updateCheck() (obj, error) {
+func (p *panel) updateCheck(force bool) (obj, error) {
 	components := make([]componentUpdate, 3)
 	var wg sync.WaitGroup
 	for i, component := range []string{"panel", "xray", "mihomo"} {
@@ -206,7 +224,7 @@ func (p *panel) updateCheck() (obj, error) {
 				components[i] = c
 				return
 			}
-			r, err := p.releaseFor(component)
+			r, err := p.releaseForCheck(component, force)
 			if err != nil {
 				c.Message = err.Error()
 				components[i] = c

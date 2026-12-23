@@ -10,7 +10,27 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
+
+func TestReleaseCacheRefresh(t *testing.T) {
+	now := time.Now()
+	entry := updateCacheEntry{at: now.Add(-time.Minute)}
+	if !useReleaseCache(entry, time.Time{}, now, false) {
+		t.Fatal("automatic checks should reuse a fresh release")
+	}
+	if useReleaseCache(entry, time.Time{}, now, true) {
+		t.Fatal("manual checks must bypass the automatic cache")
+	}
+	if !useReleaseCache(entry, now.Add(-10*time.Second), now, true) || useReleaseCache(entry, now.Add(-31*time.Second), now, true) {
+		t.Fatal("manual checks must respect the refresh cooldown")
+	}
+	entry.err = fmt.Errorf("unavailable")
+	entry.at = now.Add(-2 * time.Minute)
+	if useReleaseCache(entry, time.Time{}, now, false) {
+		t.Fatal("failed checks should expire after one minute")
+	}
+}
 
 func TestUpdateVersionsAndAssets(t *testing.T) {
 	for _, tc := range []struct {

@@ -356,7 +356,7 @@ func (p *panel) api(op string, q request) (any, error) {
 	case "geo":
 		return p.geoInfo(), nil
 	case "updateCheck":
-		return p.updateCheck()
+		return p.updateCheck(q.Action == "refresh")
 	case "updateStatus":
 		return p.updateJobStatus(), nil
 	case "updateBackups":

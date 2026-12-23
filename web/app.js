@@ -41,7 +41,7 @@ let page = '',
   updateState = null,
   updatePoll = null,
   updateCheckAt = 0,
-  checkingUpdates = false
+  checkingUpdates = null
 let source = 'panel',
   paused = false,
   level = '',
@@ -188,7 +188,7 @@ function chromeUI() {
     logo +
     ib('menu', 'x', 'Закрыть меню', 'id="railClose"') +
     `<nav>${navigation.map(([g, ...items]) => `<div class="group"><div class="groupTitle">${g}</div>${items.map(([id, text, ic]) => `<button class="nav ${page === id ? 'active' : ''}" data-action="go:${id}" title="${text}">${icon(ic, 19)}<span>${text}</span>${state.active === id ? '<i class="dot live"></i>' : ''}</button>`).join('')}</div>`).join('')}</nav>
- <div class="railBottom"><div class="user"><span class="avatar">A</span><div><b>Администратор</b><small>KeenFlow v1.3.14</small></div>${state.demo ? '' : ib('logout', 'log-out', 'Выйти')}</div></div>`
+ <div class="railBottom"><div class="user"><span class="avatar">A</span><div><b>Администратор</b><small>KeenFlow v1.3.15</small></div>${state.demo ? '' : ib('logout', 'log-out', 'Выйти')}</div></div>`
   railKey = nextRailKey
   const nextBarKey = JSON.stringify([state.device, state.active, state.selected, state.cores, state.demo, state.trial, state.switch?.Busy, dark, updateState?.components?.some(c => c.available), drawer.matches, document.body.classList.contains('compact')])
   if (barKey !== nextBarKey) $('bar').innerHTML =
@@ -520,24 +520,31 @@ function settings() {
    ['Интерфейс сети', state.iface],
    ['Xray', '/opt/etc/xray/configs/'],
    ['Mihomo', '/opt/etc/mihomo/config.yaml'],
-   ['Версия KeenFlow', '1.3.14'],
+   ['Версия KeenFlow', '1.3.15'],
  ]
    .map(([k, v]) => `<div class="setting">${k}<b>${esc(v)}</b></div>`)
    .join('')}</section>`
   )
 }
 const updateNames = { panel: 'KeenFlow', xray: 'Xray', mihomo: 'Mihomo' }
-async function checkUpdates() {
-  if (!logged || checkingUpdates) return
-  checkingUpdates = true
-  try {
-    updateState = await api('updateCheck')
+async function checkUpdates(force = false) {
+  if (!logged) return
+  if (checkingUpdates) {
+    await checkingUpdates
+    if (!force || !logged) return
+  }
+  const pending = (async () => {
+    updateState = await api('updateCheck', force ? { action: 'refresh' } : {})
     updateCheckAt = Date.now()
     if (logged) chromeUI()
-  } finally { checkingUpdates = false }
+  })()
+  checkingUpdates = pending
+  try {
+    await pending
+  } finally { if (checkingUpdates === pending) checkingUpdates = null }
 }
 async function updates() {
-  await checkUpdates()
+  await checkUpdates(true)
   const r = updateState
   if (!r) return
   const copies = await api('updateBackups')
@@ -547,7 +554,7 @@ async function updates() {
     <div class="updateMessage ${c.available ? 'available' : ''}">${esc(c.message || (c.available ? 'Доступно обновление' : 'Обновление не требуется'))}</div></div>
     <div class="updateActions"><a class="updateLink" href="${esc(c.url)}" target="_blank" rel="noreferrer">GitHub ${icon('external-link', 14)}</a>${c.canInstall && !busy ? btn('installUpdate:' + c.component, 'download', 'Установить', 'primary') : ''}</div></article>`).join('')
   const backups = copies.length ? copies.slice(0, 20).map(b => `<article class="updateItem"><div class="updateInfo"><strong>${esc(updateNames[b.component])} · ${esc(b.version)}</strong><div class="hint">${date(b.created)}</div></div>${!busy && !state.demo && !state.trial ? `<div class="updateActions">${btn('restoreUpdate:' + b.id + ':' + b.component, 'rotate-ccw', 'Вернуть')}</div>` : ''}</article>`).join('') : `<div class="updateEmpty">${icon('database-backup', 20)}<span>Копий обновлений пока нет.</span></div>`
-  dialog('Обновления', `<div class="updatePanel"><p class="hint">Релизы проверяются автоматически. Перед установкой сохраняются бинарник и конфигурации.</p>${r.job?.message ? `<p class="updateMessage">${esc(r.job.message)}</p>` : ''}<div class="updateList">${rows}</div><h3>Копии обновлений</h3><div class="updateList">${backups}</div></div>`)
+  dialog('Обновления', `<div class="updatePanel"><div class="between"><p class="hint">Перед установкой сохраняются бинарник и конфигурации.</p>${btn('refreshUpdates', 'refresh-cw', 'Проверить заново', 'small')}</div>${r.job?.message ? `<p class="updateMessage">${esc(r.job.message)}</p>` : ''}<div class="updateList">${rows}</div><h3>Копии обновлений</h3><div class="updateList">${backups}</div></div>`)
 }
 function confirmUpdate(component, id, restore = false) {
   const c = updateState?.components?.find(v => v.component === component)
@@ -798,6 +805,10 @@ document.addEventListener('click', async (ev) => {
         break
       case 'updates':
         await updates()
+        break
+      case 'refreshUpdates':
+        b.disabled = true
+        try { await updates() } finally { if (b.isConnected) b.disabled = false }
         break
       case 'installUpdate':
         confirmUpdate(arg, updateState?.components?.find(c => c.component === arg)?.latest)
