@@ -145,7 +145,7 @@ function chromeUI() {
   $('rail').innerHTML =
     logo +
     `<nav>${navigation.map(([g, ...items]) => `<div class="group"><div class="groupTitle">${g}</div>${items.map(([id, text, ic]) => `<button class="nav ${page === id ? 'active' : ''}" data-action="go:${id}" title="${text}">${icon(ic, 19)}<span>${text}</span>${state.active === id ? '<i class="dot live"></i>' : ''}</button>`).join('')}</div>`).join('')}</nav>
- <div class="railBottom"><div class="user"><span class="avatar">A</span><div><b>Администратор</b><small>KeenFlow v1.3.7</small></div>${state.demo ? '' : ib('logout', 'log-out', 'Выйти')}</div></div>`
+ <div class="railBottom"><div class="user"><span class="avatar">A</span><div><b>Администратор</b><small>KeenFlow v1.3.8</small></div>${state.demo ? '' : ib('logout', 'log-out', 'Выйти')}</div></div>`
   $('bar').innerHTML =
     `<div class="line">${ib('menu', 'panel-left', 'Меню')}<span class="sep"></span>${icon('router', 19)}<strong>${esc(state.device)}</strong><span class="barUp">${icon('clock-3', 15)}<span id="uptime">${upTime(state.current.Uptime)}</span></span></div>
  <div class="line tools">${topCoreUI()}${state.demo ? '<span class="demo" title="Тестовые данные. Роутер не подключён">' + icon('flask-conical', 14) + 'Демо-режим</span>' : ''}<span id="offline" hidden>Нет связи</span>${ib('refresh', 'refresh-cw', 'Обновить')}${ib('updates', 'bell', updateState?.available ? 'Доступно обновление' : 'Проверить обновления', updateState?.available ? 'hasUpdate' : '')}${ib('theme', dark ? 'sun' : 'moon', 'Сменить тему')}</div>`
@@ -471,7 +471,7 @@ function settings() {
    ['Интерфейс сети', state.iface],
    ['Xray', '/opt/etc/xray/configs/'],
    ['Mihomo', '/opt/etc/mihomo/config.yaml'],
-   ['Версия KeenFlow', '1.3.7'],
+   ['Версия KeenFlow', '1.3.8'],
  ]
    .map(([k, v]) => `<div class="setting">${k}<b>${esc(v)}</b></div>`)
    .join('')}</section>`

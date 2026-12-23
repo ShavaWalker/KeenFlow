@@ -39,6 +39,13 @@ func (p *panel) switchStatus() switchView {
 	return p.switches.status()
 }
 func (p *panel) marker() string { return filepath.Join(p.data, "pending-core.json") }
+func (p *panel) checkpoint(pair corePair) error {
+	payload, _ := json.Marshal(pair)
+	if err := atomic(p.marker(), payload, 0600); err != nil {
+		return errors.New("Не удалось записать данные для возврата. Проверьте место на накопителе Entware")
+	}
+	return nil
+}
 func (p *panel) newSwitch(pair corePair) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -112,15 +119,17 @@ func (p *panel) preflight(d coreDriver, pair corePair) error {
 	if e = d.validate(pair.To, true); e != nil {
 		return e
 	}
+	if d.probe != nil {
+		if e = d.probe(pair.To); e != nil {
+			return e
+		}
+	}
 	check, e := d.selected()
 	if e != nil || check != selected || d.active() != pair.From {
 		return errors.New("Состояние XKeen изменилось во время проверки")
 	}
 	if pair.From != "" {
-		payload, _ := json.Marshal(pair)
-		if e = atomic(p.marker(), payload, 0600); e != nil {
-			return errors.New("Не удалось записать данные для возврата. Проверьте место на накопителе Entware")
-		}
+		return p.checkpoint(pair)
 	}
 	return nil
 }
@@ -164,6 +173,12 @@ func (p *panel) executeSwitch(d coreDriver, pair corePair, window time.Duration)
 				p.restoreCore(d, pair, "Не удалось подтвердить новое ядро вовремя")
 				return
 			}
+			if d.ready != nil {
+				if e = d.ready(pair.To); e != nil || !time.Now().Before(deadline) {
+					p.restoreCore(d, pair, "Повторная проверка ядра не прошла")
+					return
+				}
+			}
 			if os.Remove(p.marker()) != nil {
 				p.restoreCore(d, pair, "Не удалось сохранить подтверждение")
 				return
@@ -184,7 +199,7 @@ func (p *panel) executeSwitch(d coreDriver, pair corePair, window time.Duration)
 func (p *panel) restoreCore(d coreDriver, pair corePair, reason string) {
 	old := coreName(pair.From)
 	p.phase("restoring", reason+". Возвращаем "+old)
-	if e := d.activate(pair.From); e != nil {
+	if e := d.restore(pair.From); e != nil {
 		p.phase("retry", reason+". Не удалось подтвердить возврат "+old+". "+e.Error())
 		return
 	}
@@ -229,7 +244,7 @@ func (p *panel) resumeSwitch() {
 		return
 	}
 	var pair corePair
-	if e != nil || json.Unmarshal(b, &pair) != nil || coreName(pair.From) == "" || coreName(pair.To) == "" || pair.From == pair.To {
+	if e != nil || json.Unmarshal(b, &pair) != nil || coreName(pair.From) == "" || coreName(pair.To) == "" {
 		p.newSwitch(corePair{})
 		p.phase("error", "Не удалось прочитать pending-core.json. Проверьте данные восстановления KeenFlow")
 		return

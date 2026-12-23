@@ -368,9 +368,9 @@ func (p *panel) api(op string, q request) (any, error) {
 	case "xrayConnectionStatus":
 		return p.xrayConnectionStatus(), nil
 	case "applyXrayConnection":
-		return p.applyXrayConnection(q, func() error { _, err := p.service("restart"); return err })
+		return p.applyXrayConnection(q, func() error { _, err := p.service("restart", true); return err })
 	case "applyXrayBundle":
-		return p.applyXrayBundle(q, func() error { _, err := p.service("restart"); return err })
+		return p.applyXrayBundle(q, func() error { _, err := p.service("restart", true); return err })
 	case "diagnose":
 		return p.diagnose(), nil
 	case "logControl":

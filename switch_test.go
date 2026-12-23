@@ -110,6 +110,8 @@ func TestCoreGuardTimeoutAndPartialChange(t *testing.T) {
 							return nil
 						}
 						running = selected
+					case "stop":
+						running = ""
 					case "xray":
 						if fault == "rollback failed" {
 							return errors.New("test error")
@@ -139,7 +141,7 @@ func TestCoreGuardTimeoutAndPartialChange(t *testing.T) {
 				awaitPhase(t, p, "returned")
 				return
 			case "timeout":
-				if strings.Join(calls, " ") != "mihomo start xray start" {
+				if strings.Join(calls, " ") != "mihomo start stop xray start" {
 					t.Fatal(calls)
 				}
 				fallthrough

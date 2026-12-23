@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -104,30 +105,37 @@ func (p *panel) run(seconds int, name string, args ...string) (string, error) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Env = append(os.Environ(), "XRAY_LOCATION_ASSET="+filepath.Join(p.base, "etc/xray/dat"))
-	if name == "xkeen" {
-		cmd.Env = append(cmd.Env, "XKEEN_FOREGROUND=1")
-	}
 	cmd.WaitDelay = time.Second
 	var output limited
-	cmd.Stdout = &output
-	cmd.Stderr = &output
+	// XKeen backgrounds the core. A pipe here would be inherited by that
+	// process and closed by WaitDelay after the launcher exits.
+	if name == "xkeen" && len(args) == 1 && xkeenLifecycle(args[0]) {
+		null, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+		if err != nil {
+			return "", err
+		}
+		defer null.Close()
+		cmd.Stdout, cmd.Stderr = null, null
+	} else {
+		cmd.Stdout, cmd.Stderr = &output, &output
+	}
 	e := cmd.Run()
 	s := strings.TrimSpace(colors.ReplaceAllString(output.buf.String(), ""))
 	if ctx.Err() != nil {
 		return s, errors.New("Время ожидания истекло. Проверьте состояние службы")
 	}
-	// A background process may inherit the successful launcher's output pipe.
-	// These service operations independently verify the selected and live core.
-	if errors.Is(e, exec.ErrWaitDelay) && name == "xkeen" && cmd.ProcessState != nil && cmd.ProcessState.Success() && len(args) == 1 {
-		switch args[0] {
-		case "-start", "-restart", "-xray", "-mihomo":
-			return s, nil
-		}
-	}
 	if e != nil {
 		return s, fmt.Errorf("%s: %v\n%s", name, e, s)
 	}
 	return s, nil
+}
+
+func xkeenLifecycle(action string) bool {
+	switch action {
+	case "-start", "-stop", "-restart", "-xray", "-mihomo":
+		return true
+	}
+	return false
 }
 
 var version = regexp.MustCompile("v?[0-9]+[.][0-9]+[.][0-9]+")
@@ -336,12 +344,18 @@ func (p *panel) status(period string) obj {
 	}
 	return obj{"switch": p.switches.status(), "active": active, "selected": p.selected, "cores": p.cores, "device": p.device, "demo": p.demo, "iface": p.iface, "history": history, "current": current, "events": p.events[:min(5, len(p.events))], "trial": p.trial, "service": !p.trial && (p.demo || p.program("xkeen") != "")}
 }
-func (p *panel) service(action string) (any, error) {
+func (p *panel) service(action string, applyRecovery ...bool) (any, error) {
 	if action != "start" && action != "stop" && action != "restart" {
 		return nil, errors.New("Команда недоступна")
 	}
-	if _, err := os.Stat(p.marker()); err == nil {
-		return nil, errors.New("Сначала завершите возврат прежнего ядра")
+	pending := false
+	if b, err := os.ReadFile(p.marker()); !os.IsNotExist(err) {
+		var pair corePair
+		if err != nil || len(applyRecovery) == 0 || !applyRecovery[0] || action != "restart" ||
+			json.Unmarshal(b, &pair) != nil || pair.From != "xray" || pair.To != "xray" {
+			return nil, errors.New("Сначала завершите возврат прежнего ядра")
+		}
+		pending = true
 	}
 	active := p.running()
 	if active == "both" {
@@ -359,18 +373,41 @@ func (p *panel) service(action string) (any, error) {
 		if err = driver.validate(target, false); err != nil {
 			return nil, err
 		}
+		if driver.probe != nil {
+			if err = driver.probe(target); err != nil {
+				return nil, err
+			}
+		}
 	}
 	if action == "stop" {
 		target = ""
 	}
 	previous := active
+	if pending {
+		if target != "xray" || (active != "" && active != "xray") {
+			return nil, errors.New("Состояние Xray изменилось во время восстановления")
+		}
+		previous = "xray"
+	}
+	pair := corePair{previous, previous}
+	checkpoint := action != "stop" && previous != ""
+	if checkpoint && !pending {
+		if err = p.checkpoint(pair); err != nil {
+			return nil, err
+		}
+	}
+	recoveryPending := func(message string) {
+		if !checkpoint {
+			if err := p.checkpoint(pair); err != nil {
+				p.add("error", "XKeen", err.Error())
+			}
+		}
+		p.newSwitch(pair)
+		p.phase("retry", message)
+	}
 	signature := ""
 	if target == "xray" {
 		signature = p.xraySignature()
-	}
-	commanded := false
-	if action != "stop" {
-		commanded = true
 	}
 	if err = driver.command(action); err == nil {
 		err = driver.stable(target)
@@ -379,18 +416,37 @@ func (p *panel) service(action string) (any, error) {
 		}
 	}
 	if err != nil {
-		if commanded {
-			// xkeen -restart clears the hook before starting the process. Try a
-			// validated alternative so a failed restart does not leave clients
-			// without internet access.
-			if recovered, recoveryErr := p.recoverCore(driver, target, previous); recoveryErr == nil {
-				message := fmt.Sprintf("%s. Автоматически восстановлено ядро %s", err, coreName(recovered))
+		if previous != "" {
+			// Restore only the previously running core. An untested alternative
+			// must never be selected automatically after a failed restart.
+			if recoveryErr := driver.restore(previous); recoveryErr == nil {
+				if checkpoint {
+					if removeErr := os.Remove(p.marker()); removeErr != nil && !os.IsNotExist(removeErr) {
+						recoveryPending("Ядро восстановлено. Не удалось завершить восстановление на диске")
+						return nil, removeErr
+					}
+				}
+				message := fmt.Sprintf("%s. Восстановлено ядро %s", err, coreName(previous))
 				p.add("error", "XKeen", message)
 				return nil, errors.New(message)
+			} else {
+				err = fmt.Errorf("%s. Возврат %s не подтверждён: %w", err, coreName(previous), recoveryErr)
+				recoveryPending(err.Error())
 			}
 		}
 		p.add("error", "XKeen", err.Error())
 		return nil, err
+	}
+	if checkpoint {
+		if err = os.Remove(p.marker()); err != nil && !os.IsNotExist(err) {
+			recoveryPending("Не удалось завершить запись состояния на диске")
+			return nil, err
+		}
+	}
+	if pending {
+		p.mu.Lock()
+		p.switches = coreSwitch{}
+		p.mu.Unlock()
 	}
 	msg := map[string]string{"stop": "Служба остановлена", "start": "Запущено ядро " + coreName(target), "restart": "Перезапущено ядро " + coreName(target)}[action]
 	p.add("success", "XKeen", msg)
