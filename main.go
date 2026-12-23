@@ -35,22 +35,24 @@ import (
 var site embed.FS
 
 type panel struct {
-	trialLog           io.Writer
-	base, data, iface  string
-	demo, trial        bool
-	ops                sync.Mutex
-	feedMu             sync.Mutex
-	checks             feedChecks
-	switches           coreSwitch
-	mu                 sync.Mutex
-	samples            []sample
-	events             []event
-	sessions           map[string]time.Time
-	lastAttempt        time.Time
-	password           string
-	cores              map[string]string
-	demoCore, selected string
-	device             string
+	trialLog                  io.Writer
+	base, data, iface, listen string
+	demo, trial               bool
+	ops                       sync.Mutex
+	feedMu                    sync.Mutex
+	checks                    feedChecks
+	switches                  coreSwitch
+	mu                        sync.Mutex
+	samples                   []sample
+	events                    []event
+	sessions                  map[string]time.Time
+	lastAttempt               time.Time
+	password                  string
+	cores                     map[string]string
+	updates                   updateCache
+	updateSeen                string
+	demoCore, selected        string
+	device                    string
 }
 type request struct {
 	URL, Name                                                             string
@@ -78,6 +80,9 @@ func must(err error) {
 }
 
 func main() {
+	showVersion := flag.Bool("version", false, "Версия KeenFlow")
+	updateHelper := flag.String("update-helper", "", "Внутренний помощник обновления")
+	recoverUpdate := flag.Bool("recover-update", false, "Восстановить прерванное обновление")
 	demo := flag.Bool("demo", runtime.GOOS == "windows", "Изолированный пример")
 	trial := flag.Bool("try", false, "Временная панель на копиях конфигураций без управления XKeen")
 	checkListen := flag.Bool("check-listen", false, "Проверить свободный адрес перед установкой")
@@ -88,6 +93,16 @@ func main() {
 	initPass := flag.Bool("init", false, "Создать пароль при установке")
 	reset := flag.Bool("new-password", false, "Создать новый пароль при остановленной панели")
 	flag.Parse()
+	if *showVersion {
+		fmt.Println("KeenFlow", panelVersion)
+		return
+	}
+	if *updateHelper != "" {
+		if err := runUpdateHelper(*updateHelper, *recoverUpdate); err != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	host, port, err := net.SplitHostPort(*addr)
 	must(err)
 	ip := net.ParseIP(host)
@@ -108,7 +123,7 @@ func main() {
 			*data = "keenflow-demo"
 		}
 	}
-	p := &panel{base: "/opt", data: *data, iface: *iface, demo: *demo, sessions: map[string]time.Time{}, cores: map[string]string{}, selected: "xray"}
+	p := &panel{base: "/opt", data: *data, iface: *iface, listen: *addr, demo: *demo, sessions: map[string]time.Time{}, cores: map[string]string{}, selected: "xray"}
 	if *trial {
 		if *demo || *initPass || *reset {
 			log.Fatal("Пробный запуск несовместим с деморежимом и установкой")
@@ -160,6 +175,7 @@ func main() {
 	listener, e := net.Listen("tcp", *addr)
 	must(e)
 	p.resumeSwitch()
+	go p.watchUpdates()
 	fmt.Printf("KeenFlow  •  %s://%s/\n", scheme, *addr)
 	if scheme == "https" {
 		log.Fatal(srv.ServeTLS(listener, "", ""))
@@ -214,6 +230,11 @@ func (p *panel) handler(scheme, host, port string) http.Handler {
 		h.Set("Cache-Control", "no-store")
 		if r.Host != net.JoinHostPort(host, port) && !(host == "127.0.0.1" && r.Host == "localhost:"+port) {
 			http.Error(w, "Host", 403)
+			return
+		}
+		if r.URL.Path == "/healthz" && r.Method == http.MethodGet {
+			h.Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(obj{"version": panelVersion})
 			return
 		}
 		if !strings.HasPrefix(r.URL.Path, "/api/") {
@@ -305,6 +326,13 @@ func (p *panel) api(op string, q request) (any, error) {
 	if p.trial && !trialAction(op) {
 		return nil, errTrial
 	}
+	if p.updateJobStatus().Busy {
+		switch op {
+		case "status", "logs", "files", "read", "preview", "backups", "updateCheck", "updateStatus", "updateBackups", "dnsDiagnostics", "mihomoLive", "login", "logout":
+		default:
+			return nil, errors.New("Дождитесь завершения обновления")
+		}
+	}
 	switch op {
 	case "switchDecision":
 		return p.switchDecision(q)
@@ -349,6 +377,14 @@ func (p *panel) api(op string, q request) (any, error) {
 		return p.geoInfo(), nil
 	case "updateCheck":
 		return p.updateCheck()
+	case "updateStatus":
+		return p.updateJobStatus(), nil
+	case "updateBackups":
+		return p.updateBackups(), nil
+	case "updateInstall":
+		return p.startUpdate(q, false)
+	case "updateRestore":
+		return p.startUpdate(q, true)
 	case "dnsDiagnostics":
 		return p.dnsDiagnostics()
 	case "mihomoLive":

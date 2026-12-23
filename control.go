@@ -80,7 +80,7 @@ func transparentMihomo(b []byte) bool {
 }
 func (p *panel) validateCore(target string, incoming bool) error {
 	label := coreName(target)
-	if label == "" || p.cores[target] == "" {
+	if label == "" || p.installedVersion(target) == "" {
 		return errors.New("Ядро не найдено. Проверьте установку XKeen")
 	}
 	if !p.demo && (p.program("xkeen") == "" || p.program(target) == "") {

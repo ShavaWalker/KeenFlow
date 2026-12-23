@@ -44,8 +44,8 @@ test('VMess HTTPUpgrade without TLS in direct and profile formats', () => {
       } else {
         assert.equal(out.streamSettings.network, 'httpupgrade')
         assert.equal(out.streamSettings.httpupgradeSettings.path, profile.path)
-        assert.equal(out.settings.vnext[0].users[0].security, 'auto')
-        assert.equal(out.settings.vnext[0].users[0].id, profile.id)
+        assert.equal(out.settings.security, 'auto')
+        assert.equal(out.settings.id, profile.id)
       }
       assert.equal(Feeds.parse(JSON.stringify(out), core).nodes[0].net, n.net)
     }

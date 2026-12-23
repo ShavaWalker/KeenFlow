@@ -183,9 +183,7 @@ const Feeds = (() => {
         ? {
             tag: n.tag,
             protocol: 'shadowsocks',
-            settings: {
-              servers: [{ address: n.address, port: n.port, method: n.method, password: n.password }],
-            },
+            settings: { address: n.address, port: n.port, method: n.method, password: n.password },
           }
         : {
             name: n.tag,
@@ -202,8 +200,8 @@ const Feeds = (() => {
     if (x) {
       proxy.protocol = n.kind
       if (n.kind === 'trojan')
-        proxy.settings = { servers: [{ address: n.address, port: n.port, password: n.password }] }
-      else proxy.settings.vnext[0].users = [{ id: n.uuid, alterId: 0, security: n.cipher }]
+        proxy.settings = { address: n.address, port: n.port, password: n.password }
+      else proxy.settings = { address: n.address, port: n.port, id: n.uuid, security: n.cipher }
     } else {
       proxy.type = n.kind
       delete proxy['packet-encoding']

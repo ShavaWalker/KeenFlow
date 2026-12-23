@@ -35,7 +35,7 @@ test('IPv6, gRPC, WS, Vision and transport options', () => {
   const ws = V.parse(base + 'type=ws&host=a.example.org&path=%2Fweb')
   assert.equal(V.convert(ws, 'mihomo')['ws-opts'].headers.Host, 'a.example.org')
   assert.equal(
-    V.convert(V.parse(base + 'type=tcp&flow=xtls-rprx-vision'), 'xray').settings.vnext[0].users[0].flow,
+    V.convert(V.parse(base + 'type=tcp&flow=xtls-rprx-vision'), 'xray').settings.flow,
     'xtls-rprx-vision',
   )
 })

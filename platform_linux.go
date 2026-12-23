@@ -11,6 +11,72 @@ import (
 	"time"
 )
 
+func syncUpdateTree(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	_, _, errno := syscall.Syscall(syscall.SYS_SYNCFS, f.Fd(), 0, 0)
+	if errno != 0 {
+		return errno
+	}
+	return nil
+}
+func secureUpdateFile(path string, executable bool) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	st, ok := info.Sys().(*syscall.Stat_t)
+	if !ok || st.Uid != 0 || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 ||
+		(executable && info.Mode().Perm()&0111 == 0) {
+		return errors.New("Файл обновления должен принадлежать root и быть защищён от записи")
+	}
+	dir, err := os.Stat(filepath.Dir(path))
+	if err != nil {
+		return err
+	}
+	d, ok := dir.Sys().(*syscall.Stat_t)
+	if !ok || d.Uid != 0 || !dir.IsDir() || dir.Mode().Perm()&0022 != 0 {
+		return errors.New("Каталог обновления должен быть защищён от записи")
+	}
+	return nil
+}
+func lockUpdate(path string) (*os.File, error) {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return nil, err
+	}
+	if err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		f.Close()
+		return nil, err
+	}
+	return f, nil
+}
+func detachUpdate(cmd *exec.Cmd, lock *os.File) error {
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	cmd.ExtraFiles = []*os.File{lock}
+	return nil
+}
+func inheritedUpdateLock(path string) error {
+	var a syscall.Stat_t
+	b, err := os.Stat(path)
+	if syscall.Fstat(3, &a) != nil || err != nil {
+		return errors.New("Нет блокировки обновления")
+	}
+	st, ok := b.Sys().(*syscall.Stat_t)
+	if !ok || a.Dev != st.Dev || a.Ino != st.Ino {
+		return errors.New("Некорректная блокировка обновления")
+	}
+	if err := syscall.Flock(3, syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		return err
+	}
+	// Service commands must not inherit the lock.
+	syscall.CloseOnExec(3)
+	return nil
+}
+
 func keepOwner(f *os.File, path string) error {
 	if info, e := os.Stat(path); e == nil {
 		st := info.Sys().(*syscall.Stat_t)

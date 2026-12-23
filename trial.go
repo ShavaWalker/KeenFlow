@@ -24,7 +24,7 @@ func trialAction(op string) bool {
 	case "login", "logout", "status", "logs", "files", "geo", "diagnose", "xrayConnectionStatus",
 		"read", "validate", "save", "backups", "snapshot", "preview", "restore",
 		"profileGet", "profileSave", "feedList", "feedOpen", "feedFetch", "feedSave",
-		"feedDelete", "feedPing", "logConfig", "logControl", "updateCheck", "dnsDiagnostics", "mihomoLive":
+		"feedDelete", "feedPing", "logConfig", "logControl", "updateCheck", "updateStatus", "updateBackups", "dnsDiagnostics", "mihomoLive":
 		return true
 	}
 	return false

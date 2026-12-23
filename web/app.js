@@ -38,7 +38,10 @@ let page = '',
   renderID = 0,
   online = true,
   logged = false,
-  updateState = null
+  updateState = null,
+  updatePoll = null,
+  updateCheckAt = 0,
+  checkingUpdates = false
 let source = 'panel',
   paused = false,
   level = '',
@@ -103,6 +106,9 @@ function login() {
   clearFeedSession()
   logged = false
   clearInterval(poll)
+  clearInterval(updatePoll)
+  updateState = null
+  updateCheckAt = 0
   if ($('modal').open) $('modal').close()
   $('workspace').hidden = true
   if ($('auth')) return
@@ -145,10 +151,10 @@ function chromeUI() {
   $('rail').innerHTML =
     logo +
     `<nav>${navigation.map(([g, ...items]) => `<div class="group"><div class="groupTitle">${g}</div>${items.map(([id, text, ic]) => `<button class="nav ${page === id ? 'active' : ''}" data-action="go:${id}" title="${text}">${icon(ic, 19)}<span>${text}</span>${state.active === id ? '<i class="dot live"></i>' : ''}</button>`).join('')}</div>`).join('')}</nav>
- <div class="railBottom"><div class="user"><span class="avatar">A</span><div><b>Администратор</b><small>KeenFlow v1.3.8</small></div>${state.demo ? '' : ib('logout', 'log-out', 'Выйти')}</div></div>`
+ <div class="railBottom"><div class="user"><span class="avatar">A</span><div><b>Администратор</b><small>KeenFlow v1.3.9</small></div>${state.demo ? '' : ib('logout', 'log-out', 'Выйти')}</div></div>`
   $('bar').innerHTML =
     `<div class="line">${ib('menu', 'panel-left', 'Меню')}<span class="sep"></span>${icon('router', 19)}<strong>${esc(state.device)}</strong><span class="barUp">${icon('clock-3', 15)}<span id="uptime">${upTime(state.current.Uptime)}</span></span></div>
- <div class="line tools">${topCoreUI()}${state.demo ? '<span class="demo" title="Тестовые данные. Роутер не подключён">' + icon('flask-conical', 14) + 'Демо-режим</span>' : ''}<span id="offline" hidden>Нет связи</span>${ib('refresh', 'refresh-cw', 'Обновить')}${ib('updates', 'bell', updateState?.available ? 'Доступно обновление' : 'Проверить обновления', updateState?.available ? 'hasUpdate' : '')}${ib('theme', dark ? 'sun' : 'moon', 'Сменить тему')}</div>`
+ <div class="line tools">${topCoreUI()}${state.demo ? '<span class="demo" title="Тестовые данные. Роутер не подключён">' + icon('flask-conical', 14) + 'Демо-режим</span>' : ''}<span id="offline" hidden>Нет связи</span>${ib('refresh', 'refresh-cw', 'Обновить')}${btn('updates', 'bell', '', 'icon ' + (updateState?.components?.some(c => c.available) ? 'hasUpdate' : ''), 'title="Обновления" aria-label="Обновления"')}${ib('theme', dark ? 'sun' : 'moon', 'Сменить тему')}</div>`
 }
 function topCoreUI() {
   const active = ['xray', 'mihomo'].includes(state.active) ? state.active : ''
@@ -463,7 +469,7 @@ function settings() {
  <div class="setting">Тема панели${btn('theme', dark ? 'moon' : 'sun', dark ? 'Тёмная' : 'Светлая')}</div>
  <div class="setting">Обновлять данные<select id="interval" aria-label="Интервал">${[3, 5, 10, 30].map((i) => `<option ${i === interval ? 'selected' : ''} value="${i}">Каждые ${i} с</option>`).join('')}</select></div>
  <div class="setting">Режим работы<b>${state.trial ? 'Пробный · временные копии' : state.demo ? 'Демонстрационный' : 'Keenetic · Entware'}</b></div></section>
- <section class="card prefs"><h2>Обновления</h2><p class="hint">Проверка релизов KeenFlow через GitHub. Установка выполняется безопасным архивом с автоматическим откатом при ошибке.</p><div class="prefsActions">${btn('updates', 'bell', 'Проверить обновления', 'primary')}</div></section>
+ <section class="card prefs"><h2>Обновления</h2><p class="hint">KeenFlow, Xray и Mihomo проверяются через GitHub. Перед установкой создаётся резервная копия.</p><div class="prefsActions">${btn('updates', 'bell', 'Проверить обновления', 'primary')}</div></section>
  <section class="card prefs"><h2>Система</h2>${[
    ['Устройство', state.device],
    ['Время работы', upTime(s.Uptime)],
@@ -471,20 +477,45 @@ function settings() {
    ['Интерфейс сети', state.iface],
    ['Xray', '/opt/etc/xray/configs/'],
    ['Mihomo', '/opt/etc/mihomo/config.yaml'],
-   ['Версия KeenFlow', '1.3.8'],
+   ['Версия KeenFlow', '1.3.9'],
  ]
    .map(([k, v]) => `<div class="setting">${k}<b>${esc(v)}</b></div>`)
    .join('')}</section>`
   )
 }
+const updateNames = { panel: 'KeenFlow', xray: 'Xray', mihomo: 'Mihomo' }
+async function checkUpdates() {
+  if (!logged || checkingUpdates) return
+  checkingUpdates = true
+  try {
+    updateState = await api('updateCheck')
+    updateCheckAt = Date.now()
+    if (logged) chromeUI()
+  } finally { checkingUpdates = false }
+}
 async function updates() {
-  const r = await api('updateCheck')
-  updateState = r
-  const status = r.available
-    ? `<p class="success"><b>Доступна версия ${esc(r.latest)}</b></p><p class="hint">Скачайте архив релиза и запустите штатный установщик. Перед заменой панель проверит бинарник и вернёт предыдущую версию при ошибке.</p>`
-    : `<p class="success">${esc(r.message || 'Установлена последняя версия')}</p>`
-  dialog('Обновления KeenFlow', `<p>Текущая версия: <b>${esc(r.current)}</b></p>${status}<p><a class="externalLink" href="${esc(r.url)}" target="_blank" rel="noreferrer">Открыть страницу релизов GitHub</a></p>`)
-  chromeUI()
+  await checkUpdates()
+  const r = updateState
+  if (!r) return
+  const copies = await api('updateBackups')
+  const busy = r.job?.busy
+  const rows = r.components.map(c => `<div class="setting"><div><b>${esc(updateNames[c.component])}</b><div class="hint">Установлено ${esc(c.current || '—')} · GitHub ${esc(c.latest || '—')}</div><div class="hint">${esc(c.message || (c.available ? 'Доступно обновление' : ''))}</div></div><div class="rowActions"><a class="externalLink" href="${esc(c.url)}" target="_blank" rel="noreferrer">GitHub</a>${c.canInstall && !busy ? btn('installUpdate:' + c.component, 'download', 'Установить', 'small primary') : ''}</div></div>`).join('')
+  const backups = copies.length ? copies.slice(0, 20).map(b => `<div class="setting"><div><b>${esc(updateNames[b.component])} · ${esc(b.version)}</b><div class="hint">${date(b.created)}</div></div>${!busy && !state.demo && !state.trial ? btn('restoreUpdate:' + b.id + ':' + b.component, 'rotate-ccw', 'Вернуть', 'small') : ''}</div>`).join('') : '<p class="hint">Копий обновлений пока нет.</p>'
+  dialog('Обновления', `<p class="hint">Релизы проверяются автоматически. Перед каждой установкой сохраняются бинарник и конфигурации.</p>${r.job?.message ? `<p class="${r.job.phase === 'done' ? 'success' : 'hint'}">${esc(r.job.message)}</p>` : ''}${rows}<h3>Копии обновлений</h3>${backups}`)
+}
+function confirmUpdate(component, id, restore = false) {
+  const c = updateState?.components?.find(v => v.component === component)
+  if (!c) return
+  const version = restore ? 'из резервной копии' : c.latest
+  const migration = !restore && component === 'xray' && c.migration
+  dialog(`${restore ? 'Восстановить' : 'Установить'} ${updateNames[component]} ${version}?`,
+    '<p>Сначала будет создана резервная копия текущего состояния. При ошибке панель попробует вернуть прежнюю версию. Обновление активного Xray кратковременно прервёт соединение.</p>' +
+    (migration ? '<label><input id="migrateXray" type="checkbox"> Преобразовать старые исходящие подключения Xray</label><p class="hint">Преобразованная конфигурация проверяется обеими версиями Xray. Оригиналы сохраняются в копии.</p>' : ''),
+    restore ? 'Восстановить' : 'Установить', async () => {
+      const job = await api(restore ? 'updateRestore' : 'updateInstall', { core: component, id, action: migration && $('migrateXray').checked ? 'migrate' : '' })
+      if (updateState) updateState.job = job
+      toast('Подготовка обновления запущена')
+    })
 }
 function changePassword() {
   dialog(
@@ -617,6 +648,22 @@ function startPoll() {
       refresh()
     }
   }, 1000)
+  clearInterval(updatePoll)
+  updatePoll = setInterval(async () => {
+    if (!logged || checkingUpdates) return
+    try {
+      if (updateState?.job?.busy) {
+        const job = await api('updateStatus')
+        const wasBusy = updateState.job.busy
+        updateState.job = job
+        if (wasBusy && !job.busy) {
+          toast(job.message, !['done', 'rolledBack'].includes(job.phase))
+          await checkUpdates()
+          await refresh(true)
+        }
+      } else if (Date.now() - updateCheckAt > 6 * 60 * 60 * 1000) await checkUpdates()
+    } catch (_) { /* The next poll retries after a panel restart. */ }
+  }, 5000)
 }
 async function init() {
   try {
@@ -627,6 +674,7 @@ async function init() {
     const start = location.hash.slice(1)
     await render(Object.hasOwn(pages, start) ? start : 'overview')
     startPoll()
+    checkUpdates().catch(() => {})
   } catch (e) {
     if (!$('auth')) toast(e.message, true)
   }
@@ -695,6 +743,14 @@ document.addEventListener('click', async (ev) => {
       case 'updates':
         await updates()
         break
+      case 'installUpdate':
+        confirmUpdate(arg, updateState?.components?.find(c => c.component === arg)?.latest)
+        break
+      case 'restoreUpdate': {
+        const [, id, component] = b.dataset.action.split(':')
+        confirmUpdate(component, id, true)
+        break
+      }
       case 'service':
         if (arg === 'xray' || arg === 'mihomo') trialDialog(arg)
         else service(arg)

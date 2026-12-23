@@ -342,7 +342,11 @@ func (p *panel) status(period string) obj {
 		}
 		history = append(history, row)
 	}
-	return obj{"switch": p.switches.status(), "active": active, "selected": p.selected, "cores": p.cores, "device": p.device, "demo": p.demo, "iface": p.iface, "history": history, "current": current, "events": p.events[:min(5, len(p.events))], "trial": p.trial, "service": !p.trial && (p.demo || p.program("xkeen") != "")}
+	cores := make(map[string]string, len(p.cores))
+	for k, v := range p.cores {
+		cores[k] = v
+	}
+	return obj{"switch": p.switches.status(), "active": active, "selected": p.selected, "cores": cores, "device": p.device, "demo": p.demo, "iface": p.iface, "history": history, "current": current, "events": p.events[:min(5, len(p.events))], "trial": p.trial, "service": !p.trial && (p.demo || p.program("xkeen") != "")}
 }
 func (p *panel) service(action string, applyRecovery ...bool) (any, error) {
 	if action != "start" && action != "stop" && action != "restart" {

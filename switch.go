@@ -89,7 +89,7 @@ func (p *panel) prepareSwitch(q request) (switchView, error) {
 	if _, e := os.Stat(p.marker()); !os.IsNotExist(e) {
 		return empty, errors.New("Не завершён возврат ядра. Проверьте сообщение восстановления")
 	}
-	if coreName(q.Action) == "" || p.cores[q.Action] == "" {
+	if coreName(q.Action) == "" || p.installedVersion(q.Action) == "" {
 		return empty, errors.New("Ядро не установлено")
 	}
 	active := p.running()

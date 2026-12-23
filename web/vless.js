@@ -166,7 +166,7 @@ const VLESS = (() => {
       return {
         tag,
         protocol: 'vless',
-        settings: { vnext: [{ address, port, users: [user] }] },
+        settings: { address, port, ...user },
         streamSettings: stream,
       }
     }

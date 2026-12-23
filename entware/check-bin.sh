@@ -16,7 +16,7 @@ case "$arch" in
   esac ;;
  *) echo "Архитектура $arch не поддерживается"; exit 1 ;;
 esac
-echo "KeenFlow 1.3.8 • $target"
+echo "KeenFlow 1.3.9 • $target"
 bin="bin/keenflow-$target"
 [ -f "$bin" ] || { echo "Не найден $bin"; exit 1; }
 expected=$(awk -v path="$bin" '$2==path {print $1}' SHA256SUMS)
