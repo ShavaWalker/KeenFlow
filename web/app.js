@@ -188,7 +188,7 @@ function chromeUI() {
     logo +
     ib('menu', 'x', 'Закрыть меню', 'id="railClose"') +
     `<nav>${navigation.map(([g, ...items]) => `<div class="group"><div class="groupTitle">${g}</div>${items.map(([id, text, ic]) => `<button class="nav ${page === id ? 'active' : ''}" data-action="go:${id}" title="${text}">${icon(ic, 19)}<span>${text}</span>${state.active === id ? '<i class="dot live"></i>' : ''}</button>`).join('')}</div>`).join('')}</nav>
- <div class="railBottom"><div class="user"><span class="avatar">A</span><div><b>Администратор</b><small>KeenFlow v1.3.15</small></div>${state.demo ? '' : ib('logout', 'log-out', 'Выйти')}</div></div>`
+ <div class="railBottom"><div class="user"><span class="avatar">A</span><div><b>Администратор</b><small>KeenFlow v1.3.16</small></div>${state.demo ? '' : ib('logout', 'log-out', 'Выйти')}</div></div>`
   railKey = nextRailKey
   const nextBarKey = JSON.stringify([state.device, state.active, state.selected, state.cores, state.demo, state.trial, state.switch?.Busy, dark, updateState?.components?.some(c => c.available), drawer.matches, document.body.classList.contains('compact')])
   if (barKey !== nextBarKey) $('bar').innerHTML =
@@ -520,7 +520,7 @@ function settings() {
    ['Интерфейс сети', state.iface],
    ['Xray', '/opt/etc/xray/configs/'],
    ['Mihomo', '/opt/etc/mihomo/config.yaml'],
-   ['Версия KeenFlow', '1.3.15'],
+   ['Версия KeenFlow', '1.3.16'],
  ]
    .map(([k, v]) => `<div class="setting">${k}<b>${esc(v)}</b></div>`)
    .join('')}</section>`
@@ -544,9 +544,17 @@ async function checkUpdates(force = false) {
   } finally { if (checkingUpdates === pending) checkingUpdates = null }
 }
 async function updates() {
+  if (updateState?.job?.busy) {
+    updateProgressDialog(updateState.job)
+    return
+  }
   await checkUpdates(true)
   const r = updateState
   if (!r) return
+  if (r.job?.busy) {
+    updateProgressDialog(r.job)
+    return
+  }
   const copies = await api('updateBackups')
   const busy = r.job?.busy
   const rows = r.components.map(c => `<article class="updateItem">
@@ -555,6 +563,41 @@ async function updates() {
     <div class="updateActions"><a class="updateLink" href="${esc(c.url)}" target="_blank" rel="noreferrer">GitHub ${icon('external-link', 14)}</a>${c.canInstall && !busy ? btn('installUpdate:' + c.component, 'download', 'Установить', 'primary') : ''}</div></article>`).join('')
   const backups = copies.length ? copies.slice(0, 20).map(b => `<article class="updateItem"><div class="updateInfo"><strong>${esc(updateNames[b.component])} · ${esc(b.version)}</strong><div class="hint">${date(b.created)}</div></div>${!busy && !state.demo && !state.trial ? `<div class="updateActions">${btn('restoreUpdate:' + b.id + ':' + b.component, 'rotate-ccw', 'Вернуть')}</div>` : ''}</article>`).join('') : `<div class="updateEmpty">${icon('database-backup', 20)}<span>Копий обновлений пока нет.</span></div>`
   dialog('Обновления', `<div class="updatePanel"><div class="between"><p class="hint">Перед установкой сохраняются бинарник и конфигурации.</p>${btn('refreshUpdates', 'refresh-cw', 'Проверить заново', 'small')}</div>${r.job?.message ? `<p class="updateMessage">${esc(r.job.message)}</p>` : ''}<div class="updateList">${rows}</div><h3>Копии обновлений</h3><div class="updateList">${backups}</div></div>`)
+}
+function updateProgressMarkup(job) {
+  const steps = [
+    ['downloading', 'Загрузка'],
+    ['validating', 'Проверка'],
+    ['backup', 'Резервная копия'],
+    ['installing', 'Установка и запуск'],
+  ]
+  const names = { panel: 'KeenFlow', xray: 'Xray', mihomo: 'Mihomo' }
+  const active = job.stage || job.phase
+  const current = active === 'recovering' ? 3 : Math.max(0, steps.findIndex(([stage]) => stage === active))
+  const complete = job.phase === 'done'
+  const failed = ['failed', 'rolledBack'].includes(job.phase)
+  const heading = complete ? 'Обновление установлено' : job.phase === 'rolledBack'
+    ? 'Предыдущая версия восстановлена' : job.phase === 'failed' ? 'Не удалось установить обновление'
+      : job.phase === 'recovering' ? 'Возвращаем предыдущую версию' : `Установка ${names[job.component] || 'обновления'} ${job.version || ''}`
+  const items = steps.map(([stage, label], index) => {
+    const state = complete || (current > 0 && index < current) ? 'complete' : index === current
+      ? failed ? 'failed' : 'active' : 'pending'
+    const marker = state === 'complete' ? '✓' : state === 'active' ? '<span class="updateStepPulse"></span>' : String(index + 1)
+    return `<li class="updateStep ${state}" ${state === 'active' ? 'aria-current="step"' : ''}><span class="updateStepMarker">${marker}</span><span>${label}</span></li>`
+  }).join('')
+  const key = [job.phase, job.stage, job.message].join(':')
+  return `<div class="updateProgressBody" data-update-key="${esc(key)}"><div class="updateProgressTitle"><strong>${esc(heading)}</strong><span>${complete ? 'Готово' : failed ? 'Завершено с возвратом' : `${Math.min(current + 1, steps.length)} из ${steps.length} этапов`}</span></div><ol class="updateSteps" aria-label="Этапы обновления">${items}</ol><p class="updateProgressMessage" role="status" aria-live="polite">${esc(job.message || '')}</p></div>`
+}
+function updateProgressDialog(job) {
+  const modal = $('modal')
+  const body = modal.querySelector('.updateProgressBody')
+  const next = updateProgressMarkup(job)
+  if (body && modal.open) {
+    if (body.dataset.updateKey !== [job.phase, job.stage, job.message].join(':')) body.outerHTML = next
+    return
+  }
+  const names = { panel: 'KeenFlow', xray: 'Xray', mihomo: 'Mihomo' }
+  dialog(`Обновление · ${names[job.component] || 'KeenFlow'}`, next)
 }
 function confirmUpdate(component, id, restore = false) {
   const c = updateState?.components?.find(v => v.component === component)
@@ -567,7 +610,7 @@ function confirmUpdate(component, id, restore = false) {
     restore ? 'Восстановить' : 'Установить', async () => {
       const job = await api(restore ? 'updateRestore' : 'updateInstall', { core: component, id, action: migration && $('migrateXray').checked ? 'migrate' : '' })
       if (updateState) updateState.job = job
-      toast('Подготовка обновления запущена')
+      setTimeout(() => updateProgressDialog(job), 0)
     })
 }
 function changePassword() {
@@ -711,6 +754,7 @@ function startPoll() {
         const job = await api('updateStatus')
         const wasBusy = updateState.job.busy
         updateState.job = job
+        if ($('modal').open && $('modal').querySelector('.updateProgressBody')) updateProgressDialog(job)
         if (wasBusy && !job.busy) {
           toast(job.message, !['done', 'rolledBack'].includes(job.phase))
           await checkUpdates()
@@ -718,7 +762,7 @@ function startPoll() {
         }
       } else if (Date.now() - updateCheckAt > 6 * 60 * 60 * 1000) await checkUpdates()
     } catch (_) { /* The next poll retries after a panel restart. */ }
-  }, 5000)
+  }, 1000)
 }
 async function init() {
   try {

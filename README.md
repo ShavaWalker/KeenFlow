@@ -48,10 +48,10 @@ KeenFlow — веб-панель для роутеров Keenetic с Entware и 
 
 ### Безопасная проверка рядом с другой панелью
 
-1. Скопируйте архив `KeenFlow-Keenetic-1.3.15.tar.gz` в `/opt` через WinSCP или PowerShell:
+1. Скопируйте архив `KeenFlow-Keenetic-1.3.16.tar.gz` в `/opt` через WinSCP или PowerShell:
 
 ```powershell
-scp -O -P 22 .\KeenFlow-Keenetic-1.3.15.tar.gz root@192.168.1.1:/opt/
+scp -O -P 22 .\KeenFlow-Keenetic-1.3.16.tar.gz root@192.168.1.1:/opt/
 ssh -p 22 root@192.168.1.1
 ```
 
@@ -60,7 +60,7 @@ ssh -p 22 root@192.168.1.1
 ```sh
 mkdir -p /opt/keenflow-check
 cd /opt/keenflow-check
-tar -xzf /opt/KeenFlow-Keenetic-1.3.15.tar.gz
+tar -xzf /opt/KeenFlow-Keenetic-1.3.16.tar.gz
 cd keenflow
 sh try.sh 192.168.1.1 18787
 ```

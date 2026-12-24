@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const panelVersion = "1.3.15"
+const panelVersion = "1.3.16"
 
 var updateRepos = map[string]string{"panel": "ShavaWalker/KeenFlow", "xray": "XTLS/Xray-core", "mihomo": "MetaCubeX/mihomo"}
 var releaseVersion = regexp.MustCompile(`^v?([0-9]+)\.([0-9]+)\.([0-9]+)(?:[-+][0-9A-Za-z.-]+)?$`)

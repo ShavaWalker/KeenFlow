@@ -36,6 +36,7 @@ type updateJob struct {
 	Component string `json:"component"`
 	Version   string `json:"version"`
 	Phase     string `json:"phase"`
+	Stage     string `json:"stage"`
 	Message   string `json:"message"`
 	Updated   int64  `json:"updated"`
 	Busy      bool   `json:"busy"`
@@ -62,7 +63,7 @@ func readUpdateJSON(path string, value any) error {
 	return json.NewDecoder(io.LimitReader(f, 1<<20)).Decode(value)
 }
 func jobBusy(phase string) bool {
-	return phase == "preparing" || phase == "installing" || phase == "recovering"
+	return phase == "preparing" || phase == "downloading" || phase == "validating" || phase == "backup" || phase == "installing" || phase == "recovering"
 }
 func (p *panel) updateJobStatus() updateJob {
 	var j updateJob
@@ -95,6 +96,9 @@ func (p *panel) updateJobStatus() updateJob {
 }
 func (p *panel) writeJob(j updateJob, phase, message string) error {
 	j.Phase, j.Message, j.Updated = phase, message, time.Now().Unix()
+	if phase != "failed" && phase != "done" && phase != "rolledBack" {
+		j.Stage = phase
+	}
 	j.Busy = jobBusy(phase)
 	return writeUpdateJSON(filepath.Join(p.data, "update-job.json"), j)
 }
@@ -280,7 +284,12 @@ func (p *panel) startUpdate(q request, restore bool) (any, error) {
 		}
 	}
 	id := fmt.Sprintf("%019d-%s", time.Now().UnixNano(), random(6))
-	j := updateJob{ID: id, Component: q.Core, Version: next, Phase: "preparing", Busy: true, Message: "Проверяем архив и создаём резервную копию"}
+	phase := "downloading"
+	message := "Скачиваем архив версии " + next
+	if source != "" {
+		phase, message = "validating", "Проверяем выбранную резервную копию"
+	}
+	j := updateJob{ID: id, Component: q.Core, Version: next, Phase: phase, Stage: phase, Busy: true, Message: message}
 	if err := p.writeJob(j, j.Phase, j.Message); err != nil {
 		return nil, err
 	}
@@ -323,6 +332,10 @@ func (p *panel) prepareUpdate(j updateJob, plan updatePlan, asset releaseAsset, 
 			return
 		}
 	}
+	if err := p.writeJob(j, "validating", "Проверяем архитектуру и версию обновления"); err != nil {
+		fail(err)
+		return
+	}
 	if err := checkELF(candidate, runtime.GOARCH); err != nil {
 		fail(err)
 		return
@@ -357,6 +370,10 @@ func (p *panel) prepareUpdate(j updateJob, plan updatePlan, asset releaseAsset, 
 		fail(err)
 		return
 	}
+	if err := p.writeJob(j, "backup", "Создаём резервную копию установленной версии"); err != nil {
+		fail(err)
+		return
+	}
 	backup, err := p.snapshotUpdate(plan.ID, plan.Component, plan.Target, plan.Init, plan.Current)
 	if err != nil {
 		fail(fmt.Errorf("Резервная копия не создана. %w", err))
@@ -376,7 +393,7 @@ func (p *panel) prepareUpdate(j updateJob, plan updatePlan, asset releaseAsset, 
 		fail(err)
 		return
 	}
-	if err = p.writeJob(j, "installing", "Резервная копия создана. Устанавливаем обновление"); err != nil {
+	if err = p.writeJob(j, "installing", "Копия сохранена. Подготавливаем установку и проверку запуска"); err != nil {
 		fail(err)
 		return
 	}
@@ -610,6 +627,8 @@ func (p *panel) validatePlan(plan updatePlan) error {
 	return nil
 }
 func (p *panel) installPlan(plan updatePlan) (bool, error) {
+	j := p.updateJobStatus()
+	progress := func(message string) error { return p.writeJob(j, "installing", message) }
 	if _, err := os.Stat(p.marker()); !os.IsNotExist(err) {
 		return false, errors.New("Началось переключение ядра")
 	}
@@ -640,10 +659,16 @@ func (p *panel) installPlan(plan updatePlan) (bool, error) {
 		}
 	}
 	if plan.Component == "panel" {
+		if err := progress("Останавливаем панель для замены её файла"); err != nil {
+			return false, err
+		}
 		if err := updateCommand(plan.Init, "stop"); err != nil {
 			return true, err
 		}
 	} else if plan.Active == plan.Component {
+		if err := progress("Останавливаем ядро перед заменой его файла"); err != nil {
+			return false, err
+		}
 		if err := p.coreReady(plan.Component); err != nil {
 			return false, err
 		}
@@ -653,6 +678,9 @@ func (p *panel) installPlan(plan updatePlan) (bool, error) {
 		if err := p.control(false).stable(""); err != nil {
 			return true, err
 		}
+	}
+	if err := progress("Устанавливаем проверенный бинарный файл"); err != nil {
+		return true, err
 	}
 	for _, c := range plan.Changes {
 		path, err := p.filePath("xray", c.Name)
@@ -667,6 +695,9 @@ func (p *panel) installPlan(plan updatePlan) (bool, error) {
 		return true, err
 	}
 	if plan.Component == "panel" {
+		if err := progress("Запускаем новую версию панели и проверяем доступность"); err != nil {
+			return true, err
+		}
 		if err := updateCommand(plan.Init, "start"); err != nil {
 			return true, err
 		}
@@ -674,6 +705,9 @@ func (p *panel) installPlan(plan updatePlan) (bool, error) {
 			return true, errors.New("Новая панель не ответила на проверку")
 		}
 	} else if plan.Active == plan.Component {
+		if err := progress("Запускаем обновлённое ядро и проверяем работу"); err != nil {
+			return true, err
+		}
 		d := p.control(false)
 		if err := d.command("start"); err != nil {
 			return true, err
@@ -819,7 +853,7 @@ func (p *panel) watchUpdates() {
 		j := p.updateJobStatus()
 		if j.Busy {
 			if lock, err := lockUpdate(filepath.Join(p.data, "update.lock")); err == nil {
-				if j.Phase == "preparing" {
+				if j.Phase == "preparing" || j.Phase == "downloading" || j.Phase == "validating" || j.Phase == "backup" {
 					_ = p.writeJob(j, "failed", "Подготовка была прервана. Установка не началась")
 				} else {
 					_ = launchUpdateHelper(p.data, lock, true)
